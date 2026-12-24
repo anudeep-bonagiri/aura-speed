@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest } from "./aura.js";
+import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps } from "./aura.js";
 import lashley from "../data/lashley1941.json";
 
 describe("retinotopic map", () => {
@@ -55,6 +55,10 @@ describe("Lashley 1941 outlines", () => {
     expect(r.ratioMm).toBeCloseTo(1.02, 2);
     expect(r.v1Band[0]).toBeCloseTo(2.14, 2);
     expect(r.v1Band[1]).toBeCloseTo(3.39, 2);
+  });
+  it("has uneven neighbour steps on the cortex, as the page draws them", () => {
+    const s = steps(r.t, r.mm);
+    [3.89, 1.47, 4.13, 2.04].forEach((v, i) => expect(s[i]).toBeCloseTo(v, 2));
   });
   it("speeds up in the visual field but not on the cortex", () => {
     expect(r.ratioDeg).toBeGreaterThan(2);

@@ -38,6 +38,11 @@ export function fitLine(xs, ys) {
   return { slope, intercept: my - slope * mx, r2: (sxy * sxy) / (sxx * syy) };
 }
 
+// Speed between neighbouring outlines: change in position over change in time.
+export function steps(t, y) {
+  return t.slice(1).map((_, i) => (y[i + 1] - y[i]) / (t[i + 1] - t[i]));
+}
+
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 // fronts: [{ minute, points: [{ az_deg, ecc_deg }] }], same polar angles in every front.
