@@ -1,5 +1,55 @@
 # Aura Speed
 
-For people who get migraine aura: trace your zigzag as it moves and see the slow wave crossing your visual cortex.
+For people who get migraine aura: see the slow wave that crosses the visual cortex during an aura.
 
-Not built yet. This file describes only what runs, so it stays this short until something does.
+## What runs today
+
+One screen. It replays five timed drawings that Karl Lashley made of his own migraine aura in 1941, as redrawn in Dahlem and Hadjikhani 2009 (open access, CC BY). Each edge is mapped from the visual field onto a flat model of the primary visual cortex with `w = 17.3 * log(z / 0.75 + 1)`. The page then fits a straight line of cortical distance against time.
+
+Result of `npm run spike` on the digitised outlines:
+
+- In the visual field the edge moves 2.26 times faster late on (minutes 9 to 15) than early on (minutes 5 to 9).
+- On the cortex that ratio is 1.02. A straight line fits with R² 0.982.
+- The slope is 2.69 mm per minute on the reference map. Across the published spread of V1 size (area varies about 2.5 fold) that is 2.14 to 3.39 mm per minute.
+- Nudging every traced point by up to half a degree, 2000 times, moves the slope between 2.64 and 2.76 mm per minute.
+- Published values: about 3 mm per minute (Dahlem and Hadjikhani 2009), 2 to 3 mm per minute (Hansen et al. 2013).
+
+The full recorded run is in docs/PROOF.md.
+
+## Not built yet
+
+- Tracing your own aura. The page says so.
+- A second published aura series.
+- The one-page summary for a doctor.
+
+## Limits
+
+- One person and five drawings. The steps between drawings are uneven (1.47 to 4.13 mm per minute between neighbours), so the line is a good fit, not a perfect one.
+- Only the part of each edge where all five outlines are clearly separate was measured (polar angles -58 to -22 degrees).
+- The map is a flat, average model of V1. The constants A = 17.3 and E2 = 0.75 are the ones used by Dahlem and Hadjikhani 2009, who attribute them to Horton and Hoyt 1991. We have not checked them against the 1991 paper.
+- The jitter test moves each point on its own. An error shared by a whole outline is not tested.
+- This is a teaching and self-measurement tool. It is not a diagnosis and it stores nothing.
+
+## Run it
+
+```
+npm install
+npm run dev      # the page
+npm test         # core maths tests
+npm run spike    # the proof script (Python 3, standard library only)
+```
+
+To redo the digitising: download Figure 1 from the PLoS ONE paper, then
+
+```
+python3 -m venv .venv && .venv/bin/pip install numpy pillow scipy
+.venv/bin/python spike/digitise.py path/to/figure.png
+```
+
+## Sources
+
+- Lashley KS (1941). Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46: 331-339.
+- Dahlem MA, Hadjikhani N (2009). Migraine aura: retracting particle-like waves in weakly susceptible cortex. PLoS ONE 4(4): e5007. https://doi.org/10.1371/journal.pone.0005007
+- Horton JC, Hoyt WF (1991). The representation of the visual field in human striate cortex. Arch Ophthalmol 109: 816-824. https://doi.org/10.1001/archopht.1991.01080060080030
+- Dougherty RF et al. (2003). Visual field representations and locations of visual areas V1/2/3 in human visual cortex. J Vis 3(10): 586-598. https://doi.org/10.1167/3.10.1
+- Hansen JM et al. (2013). Distinctive anatomical and physiological features of migraine aura revealed by 18 years of recording. Brain 136: 3589-3595. https://doi.org/10.1093/brain/awt309
