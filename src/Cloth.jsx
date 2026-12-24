@@ -501,7 +501,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
     return () => { ro.disconnect(); cancelAnimationFrame(st.raf); audio.current?.close?.(); };
   }, []);
 
-  // The handle under Fig. 2 moves the same cloth
+  // The handle under Fig. 1 moves the same cloth
   useEffect(() => {
     const st = S.current;
     if (st && st.f.target !== fold) { st.auto = 2; st.f.target = fold; setGoal(fold); st.kick(); }
@@ -636,7 +636,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       <div className={off ? "stage" : "stage wanding"} id="cloth" ref={stage} onKeyDown={stageKey}>
         <div className="cloth">
           <canvas ref={canvas} role="img" tabIndex={-1} onPointerDown={clothDown} onPointerMove={clothMove} onPointerUp={clothUp} onPointerCancel={clothUp}
-            aria-label={`Black cloth with stitched rings. Lashley's five timed edges are pinned to it, ${brain ? "stretched onto a flat map of the visual cortex, where the gaps do not grow" : "as he saw them, and the gaps between them grow"}.`} />
+            aria-label={`Black cloth with stitched rings. Lashley's five timed edges are pinned to it, ${brain ? "stretched onto a flat map of the visual cortex, where the speed does not build up" : "as he saw them, moving faster later on"}.`} />
           <h1 id="hook-title" className="sr">{brain ? "The wave underneath does not." : "The zigzag speeds up."}</h1>
           <span className="sr" role="status">{shown ? `minute ${live.minute}` : ""}</span>
 
@@ -660,7 +660,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
 
           <div
             id="fold" ref={cord} className="cord" role="slider" tabIndex={0}
-            aria-label="Pull the cord: eye to brain" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(goal * 100)}
+            aria-label="Pull the cord: from what he saw to his visual cortex" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(goal * 100)}
             aria-valuetext={goal === 0 ? "visual field" : goal === 1 ? "visual cortex" : `${Math.round(goal * 100)} percent stretched`}
             onPointerDown={cordDown} onPointerMove={cordMove} onPointerUp={cordUp} onPointerCancel={cordUp} onKeyDown={cordKey}
           >
@@ -682,7 +682,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
                 {wand.mode === "done" && wand.problem && <p>{wand.problem}</p>}
                 {wand.mode === "done" && !wand.problem && (
                   <p>
-                    <b>Your thumb, not an aura.</b> Late speed over early: {f2(wand.eye)}× in the eye, {f2(wand.cortex)}× on the cortex.
+                    <b>Your thumb, not an aura.</b> Late speed over early: {f2(wand.eye)}× as you see it, {f2(wand.cortex)}× on the cortex.
                     Lashley's aura: {f2(r.ratioDeg)}× and {f2(r.ratioMm)}×.{" "}
                     {wand.cortex < 0.8 ? "A steady thumb bunches up on the cortex. To match the aura, speed up as you go." : wand.cortex > 1.25 ? "Your thumb sped up more than his aura did." : "On the cortex your thumb kept an even pace, as his aura did."}
                   </p>
@@ -704,13 +704,13 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
         <h2 id="ratio-title">How much it speeds up</h2>
         <div className="duo">
           <p className={brain ? "cell" : "cell on"}>
-            <span className="lab">In the eye</span>
+            <span className="lab">As he saw it</span>
             <span className="x">{f2(r.ratioDeg)}×</span>
             <Pace k={r.ratioDeg} />
             <span className="what">It speeds up.</span>
           </p>
           <p className={brain ? "cell on" : "cell"}>
-            <span className="lab">On the brain</span>
+            <span className="lab">On the cortex map</span>
             <span className="x">{f2(r.ratioMm)}×</span>
             <Pace k={r.ratioMm} />
             <span className="what">No speed-up.</span>

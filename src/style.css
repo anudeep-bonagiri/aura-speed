@@ -247,6 +247,8 @@ legend { padding: 0; }
 .out { scroll-margin-top: 12px; }
 .answer { margin-top: 24px; padding-top: 4px; }
 .answer ul { margin: 14px 0; }
+.answer details { max-width: 520px; }
+.splits td:last-child { white-space: nowrap; }
 .below .big { margin-bottom: 14px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 520px; margin-bottom: 14px; }
 .below .pair figure { margin: 0; }

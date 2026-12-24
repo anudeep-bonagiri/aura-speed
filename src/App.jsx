@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import lashley from "./data/lashley1941.json";
-import { analyse, jitterTest, steps, fitLine } from "./lib/aura.js";
+import { analyse, jitterTest, steps, fitLine, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, BLIND_SPOT_2009, BLIND_SPOT_2021 } from "./lib/aura.js";
 import Cloth, { Tape } from "./Cloth.jsx";
 import Trace from "./Trace.jsx";
 
@@ -12,7 +12,7 @@ function FoldControl({ id, f, setF, reduced }) {
   const cortex = f >= 0.5;
   return (
     <div className="fold">
-      <label className="fold-label" htmlFor={id}>Stretch: eye to brain</label>
+      <label className="fold-label" htmlFor={id}>Stretch: sight to cortex</label>
       <input
         id={id}
         type="range"
@@ -24,8 +24,8 @@ function FoldControl({ id, f, setF, reduced }) {
         aria-valuetext={f === 0 ? "visual field" : f === 1 ? "visual cortex" : `${Math.round(f * 100)} percent stretched`}
       />
       <div className="ends">
-        <button type="button" className={cortex ? "end" : "end on"} onClick={() => setF(0)} aria-pressed={f === 0}>eye: visual field</button>
-        <button type="button" className={cortex ? "end on" : "end"} onClick={() => setF(1)} aria-pressed={f === 1}>brain: visual cortex</button>
+        <button type="button" className={cortex ? "end" : "end on"} onClick={() => setF(0)} aria-pressed={f === 0}>his visual field</button>
+        <button type="button" className={cortex ? "end on" : "end"} onClick={() => setF(1)} aria-pressed={f === 1}>visual cortex</button>
       </div>
     </div>
   );
@@ -89,6 +89,12 @@ export default function App() {
   const r = useMemo(() => analyse(lashley.fronts), []);
   const jit = useMemo(() => jitterTest(lashley.fronts, 0.5, 2000), []);
   const n = lashley.fronts.length;
+  const checks = useMemo(() => ({
+    whole: wholeDrawingTest(lashley.fronts, 0.5),
+    out: leaveOneOut(lashley.fronts),
+    spot: analyse(rescaled(lashley.fronts)).slope,
+    steady: steadyControl(lashley.fronts),
+  }), []);
   const [f, setF] = useState(0);
   const [ask, setAsk] = useState(0); // counts presses of "Trace it yourself" on the cloth
   const [reduced, setReduced] = useState(() => media("(prefers-reduced-motion: reduce)"));
@@ -117,9 +123,10 @@ export default function App() {
           <ul>
             <li>one side of the face droops, or an arm or leg goes weak or numb</li>
             <li>speech is slurred or words will not come</li>
-            <li>sight is lost suddenly, like a curtain, with no moving edge</li>
-            <li>this is the worst headache of your life, or it came on in seconds</li>
-            <li>you have never had an aura before, or this one has lasted more than an hour</li>
+            <li>sight is lost, or a dark curtain comes across it</li>
+            <li>a very bad headache came on suddenly</li>
+            <li>the aura has lasted more than an hour</li>
+            <li>this has not happened to you before and you are not sure what it is</li>
           </ul>
           <p>Do not try to tell a stroke from a migraine yourself. This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
         </aside>
@@ -127,14 +134,14 @@ export default function App() {
         <section className="below" aria-labelledby="replay-title">
           <h2 id="replay-title">Karl Lashley's own aura, drawn in 1941</h2>
           <p>
-            Lashley, a neuroscientist, sketched the edge of his aura with the minute written beside it.
+            Lashley was a psychologist who studied the brain. He sketched the edge of his own aura and timed it.
           </p>
 
           <figure className="steps">
             <StepBars r={r} f={f} />
             <FoldControl id="fold-steps" f={f} setF={setF} reduced={reduced} />
             <figcaption>
-              <b>Fig. 2.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the pull.
+              <b>Fig. 1.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the pull.
             </figcaption>
           </figure>
 
@@ -142,61 +149,66 @@ export default function App() {
             <summary>How the number was made</summary>
             <div className="readout">
               <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">one aura, five timed edges</span></p>
-              <ul className="key">
-                <li>Across brain (V1) sizes: {f1(r.v1Band[0])} to {f1(r.v1Band[1])}</li>
-                <li>Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)} in 95 of every 100 runs</li>
-                <li>Published: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013)</li>
-                <li>Late speed over early speed: {f2(r.ratioDeg)} times in the eye, {f2(r.ratioMm)} on the cortex</li>
-              </ul>
             </div>
             <Tape r={r} jit={jit} />
             <p>
-              The five edges were measured from the redrawn figure in Dahlem and Hadjikhani 2009, 19 points on each.
+              I measured the five edges from the figure in Dahlem and Hadjikhani 2009, 19 points on each, put every
+              point through the map below and fitted a straight line: {f2(r.slope)} mm per minute, R² {r.r2.toFixed(3)}.
             </p>
             <p>
-              Straight-line fit: {f2(r.slope)} mm per minute on the reference map, R² {r.r2.toFixed(3)}.
-              The range covers how much the size of this brain area differs between people.
-            </p>
-            <p>
-              A straight line also fits the visual field well (R² {r.r2Deg.toFixed(3)}), so R² alone does not
-              separate the two. The clear difference is late speed over early speed. The two ratios under the
-              cloth split the aura at the middle drawing, minute {r.t[Math.floor(n / 2)]}. Here is every split:
+              A straight line also fits the visual field well (R² {r.r2Deg.toFixed(3)}), so R² does not separate the two.
+              Late speed over early speed does. Here it is at every drawing the aura can be split at. The pair under the cloth is
+              the middle one, minute {r.t[Math.floor(n / 2)]}.
             </p>
             <table className="splits">
-              <thead><tr><th scope="col">Early and late split at</th><th scope="col">Visual field</th><th scope="col">Cortex</th></tr></thead>
+              <thead><tr><th scope="col">Split at</th><th scope="col">Visual field</th><th scope="col">Cortex</th><th scope="col">Control, cortex</th></tr></thead>
               <tbody>
-                {r.splits.map((s) => <tr key={s.minute}><td>minute {s.minute}</td><td>{f2(s.deg)}</td><td>{f2(s.mm)}</td></tr>)}
+                {r.splits.map((s, i) => <tr key={s.minute}><td>minute {s.minute}</td><td>{f2(s.deg)}</td><td>{f2(s.mm)}</td><td>{f2(checks.steady.splits[i].mm)}</td></tr>)}
               </tbody>
             </table>
             <p>
-              Whichever drawing we split at, the edge speeds up in the visual field ({f2(Math.min(...r.splits.map((s) => s.deg)))} to{" "}
-              {f2(Math.max(...r.splits.map((s) => s.deg)))} times) and does not on the cortex ({f2(Math.min(...r.splits.map((s) => s.mm)))} to{" "}
-              {f2(Math.max(...r.splits.map((s) => s.mm)))}). At two of the three splits the edge slows down on the cortex.
-              The jitter range is the middle 95 percent of 2000 runs, each nudging every traced point by up to half a degree.
+              Above 1 means it sped up. In the visual field his edge always did. On the cortex it reached 1.02 at most, and at two of the three splits it slowed.
+              The map squeezes late steps by itself, so a smaller number on the cortex proves little. The control is a made-up edge that crosses
+              the visual field at a steady speed: the map turns it into {f2(checks.steady.ratioMm)} at minute 9. His edge gives {f2(r.ratioMm)}.
+            </p>
+            <h3>What moves the number</h3>
+            <table className="splits">
+              <thead><tr><th scope="col">If</th><th scope="col">mm per minute</th></tr></thead>
+              <tbody>
+                <tr><td>nothing is changed</td><td>{f2(r.slope)}</td></tr>
+                <tr><td>every point is off by up to 0.5°, in 95 of 100 runs</td><td>{f2(jit.low)} to {f2(jit.high)}</td></tr>
+                <tr><td>whole drawings are off by 0.5°, worst case</td><td>{f2(checks.whole.low)} to {f2(checks.whole.high)}</td></tr>
+                <tr><td>one drawing is left out</td><td>{f2(checks.out.low)} to {f2(checks.out.high)}</td></tr>
+                <tr><td>his blind spot sat at {BLIND_SPOT_2021}°, not the {BLIND_SPOT_2009}° the 2009 paper assumes</td><td>{f2(checks.spot)}</td></tr>
+                <tr><td>his V1 was small or large, a 2.5 fold spread in area</td><td>{f2(r.v1Band[0])} to {f2(r.v1Band[1])}</td></tr>
+              </tbody>
+            </table>
+            <p>
+              Published: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), and 2 to 3 from another person's
+              drawings (Hansen 2013). The first is the same data as here, so matching it is a check on my method and not new evidence.
             </p>
             <p>
               Between neighbouring drawings the edge moves {sd.map(f2).join(", ")} degrees per minute in the visual field
-              and {sm.map(f2).join(", ")} mm per minute on the cortex, around the fitted {f2(r.slope)}.
-              In the eye the late steps are faster. On the cortex they do not build up. In Fig. 2 the width of a bar is the time between its two drawings.
+              and {sm.map(f2).join(", ")} mm per minute on the cortex. In Fig. 1 the width of a bar is the time between its two drawings.
             </p>
             <p>
               Map: w = A log(z / E2 + 1), with z the place in the visual field in degrees as a complex number,
-              A = 17.3 and E2 = 0.75, as used by Dahlem and Hadjikhani 2009 and attributed there to Horton and Hoyt 1991.
-              The grey patch at the cross is the central 1 degree. The map is drawn the same way up as the visual
+              A = 17.3 and E2 = 0.75, as used by Dahlem and Hadjikhani 2009. Both that paper and Benson et al. 2021 credit those constants to Horton and Hoyt 1991.
+              The V1 range takes this map as the middle of the spread. The grey patch at the cross is the central 1 degree. The map is drawn the same way up as the visual
               field, as in the 2009 figure. In the head, the lower half of the field lies on the upper bank of the calcarine sulcus.
             </p>
             <div className="plots">
               <figure>
-                <Plot r={r} shown={n} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The gaps grow." />
+                <Plot r={r} shown={n} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The late steps are the steeper ones." />
                 <figcaption>
-                  <b>Fig. 3.</b> What he saw: degrees from the centre of his gaze, as the rings on the cloth count them.{" "}
-                  <span className="note">Late on, the edge covers {f2(r.ratioDeg)} times as much ground per minute as early on.</span>
+                  <b>Fig. 2.</b> What he saw: degrees from the centre of his gaze.{" "}
+                  <span className="note">After minute 9 the edge covers {f2(r.ratioDeg)} times as much ground per minute as before it.</span>
                 </figcaption>
               </figure>
               <figure>
                 <Plot r={r} shown={n} ys={r.mm} unit="mm" line title="Edge position on the cortex against time, with a straight-line fit." />
                 <figcaption>
-                  <b>Fig. 4.</b> The same edges on a flat map of the visual cortex, in mm. This part, V1, is the first to receive what the eyes see.{" "}
+                  <b>Fig. 3.</b> The same edges on a flat map of V1, the first part of the cortex that signals from the eyes reach.{" "}
                   <span className="note">On the cortex that ratio is {f2(r.ratioMm)}. The speed does not build up.</span>
                 </figcaption>
               </figure>
@@ -206,9 +218,13 @@ export default function App() {
           <details>
             <summary>What a migraine aura is</summary>
             <p>
-              A migraine aura is a slow wave of activity crossing the part of the brain that handles sight.
-              You see its edge as a zigzag that grows and seems to speed up.
-              On the brain's surface the same wave moves a few millimetres a minute and does not build up speed.
+              An aura is a set of short-lived symptoms, most often in sight: a zigzag edge that grows over minutes. It is thought to come from a slow
+              wave of changed activity crossing the cortex, called cortical spreading depression. The exact cause is not known.
+              The centre of your sight takes up far more of the visual cortex than the edge does, so a wave at an even pace there looks faster as it moves out.
+            </p>
+            <p>
+              Not every aura moves outward. In one person's drawings of more than 1000 attacks, some began at the side and moved in (Hansen 2013).
+              This page can only measure an edge that moves out.
             </p>
           </details>
 
@@ -228,10 +244,11 @@ export default function App() {
         <section className="below" aria-labelledby="limits-title">
           <h2 id="limits-title">Limits</h2>
           <ul>
-            <li>One person, five drawings, with uneven steps between them. The fit is good, not perfect.</li>
+            <li>One person and five drawings from 1941. This does not show that every aura behaves this way.</li>
+            <li>The steps between drawings are uneven. I claim the speed does not build up, not that it is constant.</li>
             <li>The map is an average, flat model of one brain area. Real brains are folded and differ in size.</li>
-            <li>Measured only where all five edges are clearly separate ({az0}° to {az1}° polar angle).</li>
-            <li>An error shared by a whole drawing would move the answer more than the half-degree test does.</li>
+            <li>Only the stretch where all five edges are clearly separate was measured ({az0}° to {az1}° polar angle).</li>
+            <li>Nobody has used the tracing sheet during a real aura, and no doctor has reviewed this page.</li>
           </ul>
         </section>
 
@@ -239,12 +256,15 @@ export default function App() {
           <details>
             <summary>Sources</summary>
             <ul>
-              <li>Lashley KS (1941). Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46: 331-339.</li>
-              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the map formula and its constants (A = 17.3, E2 = 0.75, attributed there to Horton and Hoyt 1991).</li>
-              <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109: 816-824</a>.</li>
+              <li><a href="https://doi.org/10.1001/archneurpsyc.1941.02280200137007" target="_blank" rel="noopener noreferrer">Lashley KS (1941). Arch Neurol Psychiatry 46(2): 331-339</a>. The original drawings.</li>
+              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the map formula and its constants.</li>
+              <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109(6): 816-824</a>. Credited with the constants. I have not read it in full.</li>
+              <li><a href="https://doi.org/10.7554/eLife.67685" target="_blank" rel="noopener noreferrer">Benson NC et al. (2021). eLife 10: e67685</a>. Gives the same two constants from Horton and Hoyt.</li>
               <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>
-              <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136: 3589-3595</a>. Cortical speed of 2 to 3 mm per minute.</li>
-              <li>Urgent signs: <a href="https://my.clevelandclinic.org/health/diseases/hemiplegic-migraine" target="_blank" rel="noopener noreferrer">Cleveland Clinic, hemiplegic migraine</a> and <a href="https://www.medicalnewstoday.com/articles/when-is-a-migraine-a-emergency" target="_blank" rel="noopener noreferrer">Medical News Today, when a migraine is an emergency</a>.</li>
+              <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136(12): 3589-3595</a>. Cortical speed of 2 to 3 mm per minute, one person, more than 1000 attacks.</li>
+              <li><a href="https://doi.org/10.1371/journal.pone.0254195" target="_blank" rel="noopener noreferrer">Ling X, Silson EH, McIntosh RD (2021). PLoS ONE 16(11): e0254195</a>. The blind spot is about 16 degrees out.</li>
+              <li>What an aura is: <a href="https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/" target="_blank" rel="noopener noreferrer">The Migraine Trust</a>.</li>
+              <li>Urgent signs: <a href="https://www.nhs.uk/conditions/migraine/" target="_blank" rel="noopener noreferrer">NHS, migraine</a>, <a href="https://www.nhs.uk/conditions/stroke/symptoms/" target="_blank" rel="noopener noreferrer">NHS, stroke</a>, <a href="https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment" target="_blank" rel="noopener noreferrer">National Eye Institute, retinal detachment</a> and <a href="https://migrainetrust.org/understand-migraine/migraine-and-stroke/" target="_blank" rel="noopener noreferrer">The Migraine Trust, migraine and stroke</a>.</li>
             </ul>
           </details>
         </footer>

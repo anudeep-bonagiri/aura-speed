@@ -117,7 +117,7 @@ function Pair({ fronts, side }) {
   const join = (l) => l.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   return (
     <div className="pair">
-      {[["Your drawing, as you saw it", field], ["The same edges on the visual cortex", cortex]].map(([name, put]) => (
+      {[["As drawn", field], ["On the visual cortex", cortex]].map(([name, put]) => (
         <figure key={name}>
           <svg viewBox="0 0 160 280" role="img" aria-label={`${name}. ${fronts.length} edges out to ${f1(far)} degrees.`}>
             {rings.map((e) => <polyline key={e} className="rule major" points={join(arc(e, put))} />)}
@@ -140,19 +140,23 @@ function Result({ got, practice, side, setup, when, again }) {
     <div className="answer">
       <div role="status">
         <h3>{practice ? "Lashley's aura, traced by you" : "Your aura"}</h3>
-        <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">{fronts.length} edges over {f1(r.t.at(-1) - r.t[0])} minutes</span></p>
+        <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">{fronts.length} edges over {+f1(r.t.at(-1) - r.t[0])} minutes</span></p>
       </div>
-      {practice && <p>Measured from the 2009 figure, his edges give 2.7. {f1(r.slope) === "2.7" ? "Your hand landed on the same number." : "The gap between the two is your hand."}</p>}
+      {practice && <p>{f1(r.slope) === "2.7" ? "The same number his own edges give." : "His own edges give 2.7. The gap is your hand."}</p>}
       <Pair fronts={fronts} side={side} />
-      <ul>
-        <li>{f1(r.v1Band[0])} to {f1(r.v1Band[1])} across the range of brain (V1) sizes. Yours is not known.</li>
-        <li>{f1(jit.low)} to {f1(jit.high)} if each point is off by up to {HAND_JITTER} degree. That allowance is a guess at an unsteady hand.</li>
-        <li>Published speeds: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013). A number far outside that may only be how it was drawn.</li>
-      </ul>
-      <table>
-        <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>
-        <tbody>{r.t.map((t, i) => <tr key={i}><td>{f1(t)}</td><td>{f1(r.deg[i])}</td><td>{f1(r.mm[i])}</td></tr>)}</tbody>
-      </table>
+      {/* Open for a real trace, because it goes on the printed page */}
+      <details open={!practice}>
+        <summary>How sure is this number?</summary>
+        <ul>
+          <li>{f1(r.v1Band[0])} to {f1(r.v1Band[1])} across the range of brain (V1) sizes. {practice ? "Lashley's" : "Yours"} is not known.</li>
+          <li>{f1(jit.low)} to {f1(jit.high)} if each point is off by up to {HAND_JITTER} degree. That allowance is a guess at an unsteady hand.</li>
+          <li>Published speeds: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013). A number far outside that may only be how it was drawn.</li>
+        </ul>
+        <table>
+          <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>
+          <tbody>{r.t.map((t, i) => <tr key={i}><td>{f1(t)}</td><td>{f1(r.deg[i])}</td><td>{f1(r.mm[i])}</td></tr>)}</tbody>
+        </table>
+      </details>
       {!practice && (
         <p className="small">
           Drawn {when} in the {side > 0 ? "right" : "left"} half of the visual field, screen {setup.dist} cm from the eye
