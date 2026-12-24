@@ -1,0 +1,422 @@
+{
+ "name": "Lashley 1941, as redrawn in Dahlem and Hadjikhani 2009, Figure 1(a)",
+ "source": "Dahlem MA, Hadjikhani N (2009) Migraine aura: retracting particle-like waves in weakly susceptible cortex. PLoS ONE 4(4): e5007. https://doi.org/10.1371/journal.pone.0005007",
+ "original": "Lashley KS (1941) Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46: 331-339.",
+ "license": "CC BY (PLoS ONE open access). Points below were digitised from the figure by spike/digitise.py.",
+ "what": "Leading (outer) edge of the scotoma at each time, right visual hemifield. az_deg is the polar angle from the horizontal meridian (negative is the lower field). ecc_deg is the distance from fixation in degrees.",
+ "calibration": {
+  "origin_px": [
+   88.5,
+   472.0
+  ],
+  "px_per_deg": 29.8,
+  "tracing_error_deg": 0.05
+ },
+ "fronts": [
+  {
+   "minute": 5,
+   "points": [
+    {
+     "az_deg": -58,
+     "ecc_deg": 3.217
+    },
+    {
+     "az_deg": -56,
+     "ecc_deg": 3.142
+    },
+    {
+     "az_deg": -54,
+     "ecc_deg": 3.129
+    },
+    {
+     "az_deg": -52,
+     "ecc_deg": 3.087
+    },
+    {
+     "az_deg": -50,
+     "ecc_deg": 3.045
+    },
+    {
+     "az_deg": -48,
+     "ecc_deg": 2.987
+    },
+    {
+     "az_deg": -46,
+     "ecc_deg": 2.953
+    },
+    {
+     "az_deg": -44,
+     "ecc_deg": 2.848
+    },
+    {
+     "az_deg": -42,
+     "ecc_deg": 2.756
+    },
+    {
+     "az_deg": -40,
+     "ecc_deg": 2.672
+    },
+    {
+     "az_deg": -38,
+     "ecc_deg": 2.534
+    },
+    {
+     "az_deg": -36,
+     "ecc_deg": 2.424
+    },
+    {
+     "az_deg": -34,
+     "ecc_deg": 2.378
+    },
+    {
+     "az_deg": -32,
+     "ecc_deg": 2.248
+    },
+    {
+     "az_deg": -30,
+     "ecc_deg": 2.122
+    },
+    {
+     "az_deg": -28,
+     "ecc_deg": 1.917
+    },
+    {
+     "az_deg": -26,
+     "ecc_deg": 1.888
+    },
+    {
+     "az_deg": -24,
+     "ecc_deg": 1.703
+    },
+    {
+     "az_deg": -22,
+     "ecc_deg": 1.644
+    }
+   ]
+  },
+  {
+   "minute": 7,
+   "points": [
+    {
+     "az_deg": -58,
+     "ecc_deg": 4.849
+    },
+    {
+     "az_deg": -56,
+     "ecc_deg": 4.836
+    },
+    {
+     "az_deg": -54,
+     "ecc_deg": 4.803
+    },
+    {
+     "az_deg": -52,
+     "ecc_deg": 4.748
+    },
+    {
+     "az_deg": -50,
+     "ecc_deg": 4.698
+    },
+    {
+     "az_deg": -48,
+     "ecc_deg": 4.648
+    },
+    {
+     "az_deg": -46,
+     "ecc_deg": 4.568
+    },
+    {
+     "az_deg": -44,
+     "ecc_deg": 4.501
+    },
+    {
+     "az_deg": -42,
+     "ecc_deg": 4.404
+    },
+    {
+     "az_deg": -40,
+     "ecc_deg": 4.337
+    },
+    {
+     "az_deg": -38,
+     "ecc_deg": 4.258
+    },
+    {
+     "az_deg": -36,
+     "ecc_deg": 4.211
+    },
+    {
+     "az_deg": -34,
+     "ecc_deg": 4.107
+    },
+    {
+     "az_deg": -32,
+     "ecc_deg": 4.056
+    },
+    {
+     "az_deg": -30,
+     "ecc_deg": 3.989
+    },
+    {
+     "az_deg": -28,
+     "ecc_deg": 3.914
+    },
+    {
+     "az_deg": -26,
+     "ecc_deg": 3.792
+    },
+    {
+     "az_deg": -24,
+     "ecc_deg": 3.725
+    },
+    {
+     "az_deg": -22,
+     "ecc_deg": 3.599
+    }
+   ]
+  },
+  {
+   "minute": 9,
+   "points": [
+    {
+     "az_deg": -58,
+     "ecc_deg": 6.711
+    },
+    {
+     "az_deg": -56,
+     "ecc_deg": 6.569
+    },
+    {
+     "az_deg": -54,
+     "ecc_deg": 6.405
+    },
+    {
+     "az_deg": -52,
+     "ecc_deg": 6.267
+    },
+    {
+     "az_deg": -50,
+     "ecc_deg": 6.124
+    },
+    {
+     "az_deg": -48,
+     "ecc_deg": 5.944
+    },
+    {
+     "az_deg": -46,
+     "ecc_deg": 5.721
+    },
+    {
+     "az_deg": -44,
+     "ecc_deg": 5.529
+    },
+    {
+     "az_deg": -42,
+     "ecc_deg": 5.348
+    },
+    {
+     "az_deg": -40,
+     "ecc_deg": 5.168
+    },
+    {
+     "az_deg": -38,
+     "ecc_deg": 5.004
+    },
+    {
+     "az_deg": -36,
+     "ecc_deg": 4.874
+    },
+    {
+     "az_deg": -34,
+     "ecc_deg": 4.736
+    },
+    {
+     "az_deg": -32,
+     "ecc_deg": 4.568
+    },
+    {
+     "az_deg": -30,
+     "ecc_deg": 4.476
+    },
+    {
+     "az_deg": -28,
+     "ecc_deg": 4.333
+    },
+    {
+     "az_deg": -26,
+     "ecc_deg": 4.237
+    },
+    {
+     "az_deg": -24,
+     "ecc_deg": 4.094
+    },
+    {
+     "az_deg": -22,
+     "ecc_deg": 3.981
+    }
+   ]
+  },
+  {
+   "minute": 11,
+   "points": [
+    {
+     "az_deg": -58,
+     "ecc_deg": 10.013
+    },
+    {
+     "az_deg": -56,
+     "ecc_deg": 9.937
+    },
+    {
+     "az_deg": -54,
+     "ecc_deg": 9.853
+    },
+    {
+     "az_deg": -52,
+     "ecc_deg": 9.815
+    },
+    {
+     "az_deg": -50,
+     "ecc_deg": 9.748
+    },
+    {
+     "az_deg": -48,
+     "ecc_deg": 9.631
+    },
+    {
+     "az_deg": -46,
+     "ecc_deg": 9.467
+    },
+    {
+     "az_deg": -44,
+     "ecc_deg": 9.287
+    },
+    {
+     "az_deg": -42,
+     "ecc_deg": 9.098
+    },
+    {
+     "az_deg": -40,
+     "ecc_deg": 8.914
+    },
+    {
+     "az_deg": -38,
+     "ecc_deg": 8.729
+    },
+    {
+     "az_deg": -36,
+     "ecc_deg": 8.565
+    },
+    {
+     "az_deg": -34,
+     "ecc_deg": 8.36
+    },
+    {
+     "az_deg": -32,
+     "ecc_deg": 8.154
+    },
+    {
+     "az_deg": -30,
+     "ecc_deg": 7.924
+    },
+    {
+     "az_deg": -28,
+     "ecc_deg": 7.68
+    },
+    {
+     "az_deg": -26,
+     "ecc_deg": 7.525
+    },
+    {
+     "az_deg": -24,
+     "ecc_deg": 7.345
+    },
+    {
+     "az_deg": -22,
+     "ecc_deg": 7.131
+    }
+   ]
+  },
+  {
+   "minute": 15,
+   "points": [
+    {
+     "az_deg": -58,
+     "ecc_deg": 16.586
+    },
+    {
+     "az_deg": -56,
+     "ecc_deg": 16.414
+    },
+    {
+     "az_deg": -54,
+     "ecc_deg": 16.195
+    },
+    {
+     "az_deg": -52,
+     "ecc_deg": 15.927
+    },
+    {
+     "az_deg": -50,
+     "ecc_deg": 15.608
+    },
+    {
+     "az_deg": -48,
+     "ecc_deg": 15.361
+    },
+    {
+     "az_deg": -46,
+     "ecc_deg": 15.109
+    },
+    {
+     "az_deg": -44,
+     "ecc_deg": 14.904
+    },
+    {
+     "az_deg": -42,
+     "ecc_deg": 14.698
+    },
+    {
+     "az_deg": -40,
+     "ecc_deg": 14.434
+    },
+    {
+     "az_deg": -38,
+     "ecc_deg": 14.245
+    },
+    {
+     "az_deg": -36,
+     "ecc_deg": 13.939
+    },
+    {
+     "az_deg": -34,
+     "ecc_deg": 13.7
+    },
+    {
+     "az_deg": -32,
+     "ecc_deg": 13.511
+    },
+    {
+     "az_deg": -30,
+     "ecc_deg": 13.234
+    },
+    {
+     "az_deg": -28,
+     "ecc_deg": 12.978
+    },
+    {
+     "az_deg": -26,
+     "ecc_deg": 12.752
+    },
+    {
+     "az_deg": -24,
+     "ecc_deg": 12.542
+    },
+    {
+     "az_deg": -22,
+     "ecc_deg": 12.357
+    }
+   ]
+  }
+ ]
+}
