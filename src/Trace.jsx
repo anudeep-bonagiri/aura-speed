@@ -95,7 +95,7 @@ function Felt({ practice, side, pxPerMm, distMm, onDone, onClose }) {
       </svg>
       <div className="felt-bar">
         <button type="button" onClick={onClose}>Close</button>
-        <span role="status">{practice ? (guide ? `Trace the dashed edge: minute ${guide.minute}` : "") : `${lines.length} ${lines.length === 1 ? "edge" : "edges"}`}</span>
+        <span role="status">{practice ? (guide ? `Trace the dashed edge: minute ${guide.minute}` : "") : lines.length || live.current ? `${lines.length} ${lines.length === 1 ? "edge" : "edges"}` : "Look at the cross. Draw the outer edge now, and again each time it moves."}</span>
         <button type="button" onClick={undo} disabled={!lines.length}>Undo</button>
         {!practice && <button type="button" className="go" onClick={() => finish(lines)} disabled={lines.length < MIN_EDGES}>Finish</button>}
       </div>
@@ -146,8 +146,8 @@ function Result({ got, practice, side, setup, when, again }) {
       <Pair fronts={fronts} side={side} />
       <ul>
         <li>{f1(r.v1Band[0])} to {f1(r.v1Band[1])} across the range of brain (V1) sizes. Yours is not known.</li>
-        <li>{f1(jit.low)} to {f1(jit.high)} if each point is off by up to {HAND_JITTER} degree. That allowance is our guess at an unsteady hand.</li>
-        <li>Published speeds: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009). A number far outside that may only be how it was drawn.</li>
+        <li>{f1(jit.low)} to {f1(jit.high)} if each point is off by up to {HAND_JITTER} degree. That allowance is a guess at an unsteady hand.</li>
+        <li>Published speeds: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013). A number far outside that may only be how it was drawn.</li>
       </ul>
       <table>
         <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>
@@ -160,6 +160,12 @@ function Result({ got, practice, side, setup, when, again }) {
           {" "}This is one hand-drawn trace. It cannot tell you what caused an episode.
         </p>
       )}
+      {!practice && (
+        <p className="small print-only">
+          Made with Aura Speed, anudeepb.tech/hackathon/neuroquest. A teaching and self-measurement tool, not a diagnosis.
+          Map: Dahlem and Hadjikhani 2009.
+        </p>
+      )}
       <div className="row no-print">
         <button type="button" className="play wide" onClick={again}>Draw again</button>
         {!practice && <button type="button" className="play wide plain" onClick={() => window.print()}>Print for my doctor</button>}
@@ -168,7 +174,7 @@ function Result({ got, practice, side, setup, when, again }) {
   );
 }
 
-export default function Trace() {
+export default function Trace({ ask = 0 }) {
   const [open, setOpen] = useState(null); // "practice" or "real"
   const [res, setRes] = useState(null);
   const [side, setSide] = useState(1);
@@ -187,6 +193,9 @@ export default function Trace() {
     document.body.classList.toggle("has-own", Boolean(res && !res.practice && !res.got.problem));
     if (res) out.current?.scrollIntoView({ block: "start" });
   }, [res]);
+
+  // The button on the cloth opens practice straight away
+  useEffect(() => { if (ask) { setRes(null); setOpen("practice"); } }, [ask]);
 
   const reach = mmToDeg((wide - 44) / ppm, dist * 10);
   const done = (lines) => {

@@ -87,9 +87,10 @@ function Plot({ r, shown, title, ys, unit, line }) {
 
 export default function App() {
   const r = useMemo(() => analyse(lashley.fronts), []);
-  const jit = useMemo(() => jitterTest(lashley.fronts, 0.5, 1000), []);
+  const jit = useMemo(() => jitterTest(lashley.fronts, 0.5, 2000), []);
   const n = lashley.fronts.length;
   const [f, setF] = useState(0);
+  const [ask, setAsk] = useState(0); // counts presses of "Try tracing Lashley's" on the cloth
   const [reduced, setReduced] = useState(() => media("(prefers-reduced-motion: reduce)"));
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function App() {
   return (
     <main>
       <section className="scene" aria-labelledby="hook-title">
-        <Cloth r={r} jit={jit} fold={f} onFold={setF} reduced={reduced} />
+        <Cloth r={r} jit={jit} fold={f} onFold={setF} reduced={reduced} onPractice={() => setAsk((k) => k + 1)} />
         <aside className="urgent" aria-labelledby="urgent-title">
           <h2 id="urgent-title">Get urgent help now if</h2>
           <ul>
@@ -132,8 +133,8 @@ export default function App() {
           <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">one aura, five timed edges</span></p>
           <ul className="key">
             <li>Across brain (V1) sizes: {f1(r.v1Band[0])} to {f1(r.v1Band[1])}</li>
-            <li>Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)}</li>
-            <li>Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
+            <li>Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)} in 95 of every 100 runs</li>
+            <li>Published: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013)</li>
             <li>Late speed over early speed: {f2(r.ratioDeg)} times in the eye, {f2(r.ratioMm)} on the cortex</li>
           </ul>
         </div>
@@ -166,7 +167,7 @@ export default function App() {
           </figure>
         </div>
 
-        <details>
+        <details open>
           <summary>How the number was made</summary>
           <p>
             Straight-line fit: {f2(r.slope)} mm per minute on the reference map, R² {r.r2.toFixed(3)}.
@@ -174,8 +175,20 @@ export default function App() {
           </p>
           <p>
             A straight line also fits the visual field well (R² {r.r2Deg.toFixed(3)}), so R² alone does not
-            separate the two. The clear difference is late speed over early speed: {f2(r.ratioDeg)} in the
-            visual field and {f2(r.ratioMm)} on the cortex.
+            separate the two. The clear difference is late speed over early speed. The numbers at the top
+            split the aura at the middle drawing, minute {r.t[Math.floor(n / 2)]}. Here is every split:
+          </p>
+          <table className="splits">
+            <thead><tr><th scope="col">Early and late split at</th><th scope="col">Visual field</th><th scope="col">Cortex</th></tr></thead>
+            <tbody>
+              {r.splits.map((s) => <tr key={s.minute}><td>minute {s.minute}</td><td>{f2(s.deg)}</td><td>{f2(s.mm)}</td></tr>)}
+            </tbody>
+          </table>
+          <p>
+            Whichever drawing we split at, the edge speeds up in the visual field ({f2(Math.min(...r.splits.map((s) => s.deg)))} to{" "}
+            {f2(Math.max(...r.splits.map((s) => s.deg)))} times) and does not on the cortex ({f2(Math.min(...r.splits.map((s) => s.mm)))} to{" "}
+            {f2(Math.max(...r.splits.map((s) => s.mm)))}). At two of the three splits the edge slows down on the cortex.
+            The jitter range is the middle 95 percent of 2000 runs, each nudging every traced point by up to half a degree.
           </p>
           <p>
             Map: w = A log(z / E2 + 1), with z the place in the visual field in degrees as a complex number,
@@ -195,7 +208,7 @@ export default function App() {
         </details>
       </section>
 
-      <Trace />
+      <Trace ask={ask} />
 
       <section className="below" aria-labelledby="table-title">
         <h2 id="table-title">The numbers behind Lashley's replay</h2>

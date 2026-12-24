@@ -45,7 +45,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .mast .name { font: 500 15px/1.2 var(--display); margin: 0; text-wrap: pretty; }
 .mast .name b { font-weight: 600; }
 .mast .safe { margin-top: 4px; }
-.mast a { display: inline-block; font-weight: 600; padding: 12px 0; margin: -12px 0; white-space: nowrap; }
+.mast .name a { display: inline; font-weight: inherit; padding: 0; margin: 0; white-space: normal; }
+.mast .safe a { display: inline-block; font-weight: 600; padding: 12px 0; margin: -12px 0; white-space: nowrap; }
 
 .clock { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0; }
 .watch { width: 96px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 12px/1.2 var(--text); cursor: pointer; text-align: center; }
@@ -63,12 +64,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .switch[aria-checked="true"] .knob { background: var(--paper); left: 18px; }
 .switch .long { display: none; }
 .switch .state { min-width: 1.6em; text-align: left; font-weight: 600; }
-/* Tracing is what the page is for, so its button is the filled one. Everything else on the hem is outlined. */
-.chip.pull { font: 600 14px/1.2 var(--text); white-space: normal; text-align: left; padding: 6px 8px; min-height: 48px; }
+/* Pulling the cord is the first thing to do, so its button is the filled one. Everything else on the hem is outlined. */
+.chip.pull { font: 600 14px/1.2 var(--text); background: var(--ink); color: var(--paper); white-space: normal; text-align: left; padding: 6px 8px; min-height: 48px; }
 .chip.pull span { display: inline-block; }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .chip.turn { font: 500 17px/1 var(--display); padding: 0 16px; }
-.chip.own { font: 600 14px/1.2 var(--text); background: var(--ink); color: var(--paper); white-space: normal; padding: 6px 11px; min-height: 48px; }
+.chip.own { font: 600 14px/1.2 var(--text); white-space: normal; text-align: left; padding: 6px 11px; min-height: 48px; }
 @media (prefers-reduced-motion: no-preference) {
   .chip.turn { animation: slide 260ms ease-out both; }
   @keyframes slide { from { transform: translateX(28px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -217,6 +218,8 @@ details + details { margin-top: 0; border-bottom: var(--seam); }
 summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-height: 44px; }
 details p { font-size: 15px; }
 table { border-collapse: collapse; width: 100%; max-width: 420px; }
+.splits { margin: 0 0 12px; font-size: 15px; }
+.print-only { display: none; }
 th, td { text-align: right; padding: 6px 0 6px 14px; border-bottom: 1px solid var(--hair); }
 th { font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: var(--seam); }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
@@ -266,4 +269,11 @@ legend { padding: 0; }
   html, body { background: #fff; }
   .has-own main > :not(.trace), .no-print { display: none !important; }
   .has-own .answer { border: 0; margin: 0; }
+  .print-only { display: block; }
+  /* One sheet: the two drawings are kept small */
+  .has-own main { padding: 0; }
+  .has-own .pair { max-width: 300px; gap: 10px; margin-bottom: 8px; }
+  .has-own .answer ul { margin: 8px 0; }
+  .has-own .big .num { font-size: 40px; }
+  .has-own th, .has-own td { padding-top: 3px; padding-bottom: 3px; }
 }

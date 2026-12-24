@@ -12,6 +12,7 @@ const M0 = FRONTS[0].minute, M1 = FRONTS.at(-1).minute;
 const DROP_MS = 700, MIN_MS = 250, PIN_MS = 200, THREAD_MS = 300;
 const END_MS = DROP_MS + (M1 - M0) * MIN_MS + PIN_MS + THREAD_MS; // the playhead stops here: every edge pinned
 const ARRIVE_MS = END_MS + 900;
+const HOLD_MS = 6000; // how long the cord holds itself down on arrival, long enough to read the tape
 // The playhead in ms and the stopwatch minute are two readings of the same clock.
 const minuteAt = (t) => (t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS));
 const timeAt = (m) => (m < M0 ? (DROP_MS * m) / M0 : DROP_MS + (m - M0) * MIN_MS);
@@ -357,7 +358,7 @@ function Pace({ k }) {
   );
 }
 
-export default function Cloth({ r, jit, fold, onFold, reduced }) {
+export default function Cloth({ r, jit, fold, onFold, reduced, onPractice }) {
   const stage = useRef(null), canvas = useRef(null), cord = useRef(null), string = useRef(null), toggle = useRef(null);
   const hand = useRef(null), watchText = useRef(null), tape = useRef(null), scrub = useRef(null);
   const S = useRef(null);
@@ -392,6 +393,8 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
     const st = (S.current = {
       ctx, dpr: 1, L: null, g1: null, g2: null, raf: 0, last: 0, shown: -1, end: "", pulled: false,
       start: reducedRef.current ? -1e9 : performance.now(),
+      // The cord pulls itself once after the first replay, holds, and lets go. Any touch from the visitor calls it off.
+      auto: reducedRef.current ? 2 : 0, autoAt: 0,
       // The playhead. It runs once on arrival, then only when Play or the stopwatch is pressed, or the slider is moved.
       t: reducedRef.current ? END_MS : 0, playing: !reducedRef.current, settled: reducedRef.current, playShown: null,
       f: { x: fold, v: 0, target: fold, moving: false },
@@ -434,6 +437,11 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         s.x += s.v * dt;
         if (Math.abs(s.target - s.x) < 0.0006 && Math.abs(s.v) < 0.004) { s.x = s.target; s.v = 0; }
       }
+      const since = now - st.start;
+      if (st.auto === 0 && !st.playing && since >= ARRIVE_MS) {
+        if (reducedRef.current || st.t < END_MS) st.auto = 2;
+        else { st.auto = 1; st.autoAt = now + HOLD_MS; s.target = 1; setGoal(1); onFold(1); }
+      } else if (st.auto === 1 && now >= st.autoAt) { st.auto = 2; s.target = 0; setGoal(0); onFold(0); }
       const still = s.x === s.target;
       if (still && s.moving && (s.x === 0 || s.x === 1)) tick(900);
       s.moving = !still;
@@ -475,7 +483,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       if (fc >= 0.5 !== st.brain) { st.brain = fc >= 0.5; setBrain(st.brain); }
       if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
 
-      if (s.x !== s.target || t < ARRIVE_MS || st.playing || w.mode === "run") st.raf = requestAnimationFrame(frame);
+      if (s.x !== s.target || t < ARRIVE_MS || st.playing || w.mode === "run" || st.auto < 2) st.raf = requestAnimationFrame(frame);
     };
     st.kick = () => { if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(frame); } };
     st.finish = finish;
@@ -505,12 +513,13 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
   // The handle under Fig. 2 moves the same cloth
   useEffect(() => {
     const st = S.current;
-    if (st && st.f.target !== fold) { st.f.target = fold; setGoal(fold); st.kick(); }
+    if (st && st.f.target !== fold) { st.auto = 2; st.f.target = fold; setGoal(fold); st.kick(); }
   }, [fold]);
 
   const aim = (v, commit) => {
     const st = S.current;
     const next = reducedRef.current ? Math.round(v) : clamp(v);
+    st.auto = 2;
     st.f.target = next;
     st.kick();
     if (commit) { setGoal(next); onFold(next); }
@@ -590,6 +599,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
 
   const takeWand = () => {
     const st = S.current;
+    st.auto = 2;
     Object.assign(st.wand, { mode: "ready", pins: [], pos: null });
     st.f.target = 0;
     setGoal(0);
@@ -604,14 +614,14 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
     st.kick();
   };
   // The clock: Play runs the minutes once and stops at 15. The slider holds any minute still.
-  const run = (from) => { const st = S.current; st.t = from; st.settled = reducedRef.current; st.playing = true; st.kick(); };
+  const run = (from) => { const st = S.current; st.auto = 2; st.t = from; st.settled = reducedRef.current; st.playing = true; st.kick(); };
   const replay = () => run(DROP_MS);
   const playPause = () => {
     const st = S.current;
-    if (st.playing) { st.playing = false; st.settled = true; st.kick(); }
+    if (st.playing) { st.auto = 2; st.playing = false; st.settled = true; st.kick(); }
     else run(st.t >= timeAt(M1) ? 0 : st.t);
   };
-  const seek = (e) => { const st = S.current; st.t = timeAt(Number(e.target.value)); st.playing = false; st.settled = true; st.kick(); };
+  const seek = (e) => { const st = S.current; st.auto = 2; st.t = timeAt(Number(e.target.value)); st.playing = false; st.settled = true; st.kick(); };
   const flipSound = () => {
     if (!sound && !audio.current) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio.current = new AC(); }
     audio.current?.resume?.();
@@ -633,7 +643,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
 
         <div className="mast">
-          <h1 id="hook-title" className="name"><b>Aura Speed.</b> Trace your zigzag, pull the cord, see the wave's speed in mm per minute.</h1>
+          <h1 id="hook-title" className="name"><b>Aura Speed.</b> <a href="#trace">Trace your zigzag</a>, pull the cord, see the wave's speed in mm per minute.</h1>
           <p className="safe">Not a diagnosis. Face droop, weak arm, slurred speech: call emergency services. <a href="#urgent-title">Full list</a></p>
         </div>
 
@@ -664,7 +674,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
             <span className="lab">On the brain</span>
             <span className="x">{f2(r.ratioMm)}×</span>
             <Pace k={r.ratioMm} />
-            <span className="what">Steady: about {r.slope.toFixed(1)} mm per minute.</span>
+            <span className="what">No speed-up: about {r.slope.toFixed(1)} mm per minute.</span>
           </p>
           <p className="note">
             Late speed over early speed, minutes {M0} to {M1}. Ticks: ground covered in one early minute, then one late minute.
@@ -726,7 +736,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           <span className={goal < 0.5 ? "toggle down" : "toggle"} ref={toggle} />
         </div>
         <div className="beside">
-          <a className="chip own" href="#trace">Trace your own aura</a>
+          <button type="button" className="chip own" onClick={onPractice}>Try tracing Lashley's</button>
           <button type="button" className="chip pull" onClick={flip}>{goal < 0.5 ? <>Pull the cord: <span>map onto the brain</span></> : "Let the cord go"}</button>
           {pulled && wand.mode === "off" && <button type="button" className="chip turn" onClick={takeWand}>Your turn</button>}
         </div>
