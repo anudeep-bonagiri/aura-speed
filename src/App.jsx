@@ -1,20 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import lashley from "./data/lashley1941.json";
 import { analyse, jitterTest, steps, fitLine } from "./lib/aura.js";
-import Chart from "./Chart.jsx";
+import Cloth from "./Cloth.jsx";
 import Trace from "./Trace.jsx";
 
-const STEP_MS = 1400;
-const FOLD_MS = 900;
 const f1 = (n) => n.toFixed(1);
 const f2 = (n) => n.toFixed(2);
 const media = (q) => typeof window !== "undefined" && window.matchMedia(q).matches;
 
-function FoldControl({ id, f, setF, go, reduced, children }) {
+function FoldControl({ id, f, setF, reduced }) {
   const cortex = f >= 0.5;
   return (
-    <div className={children ? "fold with-play" : "fold"}>
-      <label className="fold-label" htmlFor={id}>Unfold: eye to brain</label>
+    <div className="fold">
+      <label className="fold-label" htmlFor={id}>Stretch: eye to brain</label>
       <input
         id={id}
         type="range"
@@ -23,12 +21,11 @@ function FoldControl({ id, f, setF, go, reduced, children }) {
         step={reduced ? 1 : 0.01}
         value={f}
         onChange={(e) => setF(Number(e.target.value))}
-        aria-valuetext={f === 0 ? "visual field" : f === 1 ? "visual cortex" : `${Math.round(f * 100)} percent unfolded`}
+        aria-valuetext={f === 0 ? "visual field" : f === 1 ? "visual cortex" : `${Math.round(f * 100)} percent stretched`}
       />
-      {children}
       <div className="ends">
-        <button type="button" className={cortex ? "end" : "end on"} onClick={() => go(0)} aria-pressed={f === 0}>eye: visual field</button>
-        <button type="button" className={cortex ? "end on" : "end"} onClick={() => go(1)} aria-pressed={f === 1}>brain: visual cortex</button>
+        <button type="button" className={cortex ? "end" : "end on"} onClick={() => setF(0)} aria-pressed={f === 0}>eye: visual field</button>
+        <button type="button" className={cortex ? "end on" : "end"} onClick={() => setF(1)} aria-pressed={f === 1}>brain: visual cortex</button>
       </div>
     </div>
   );
@@ -88,45 +85,12 @@ function Plot({ r, shown, title, ys, unit, line }) {
   );
 }
 
-function SpeedScale({ r, jit }) {
-  const X = (v) => 12 + (v - 1) * 76;
-  return (
-    <svg
-      className="speed-scale"
-      viewBox="0 0 252 56"
-      role="img"
-      aria-label={`Speed scale from 1 to 4 mm per minute. Fit ${f2(r.slope)}. Across V1 sizes ${f2(r.v1Band[0])} to ${f2(r.v1Band[1])}. Tracing jitter ${f2(jit.low)} to ${f2(jit.high)}. Published 2 to 3 and about 3.`}
-    >
-      <defs>
-        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <path className="hatch-line" d="M 0 0 V 5" />
-        </pattern>
-      </defs>
-      <rect fill="url(#hatch)" x={X(2)} y="2" width={X(3) - X(2)} height="32" />
-      <path className="pub-three" d={`M ${X(3)} 0 V 36`} />
-      <rect className="band" x={X(r.v1Band[0])} y="9" width={X(r.v1Band[1]) - X(r.v1Band[0])} height="18" />
-      <rect className="jit" x={X(jit.low)} y="13" width={Math.max(X(jit.high) - X(jit.low), 2)} height="10" />
-      <path className="scale" d="M 12 36 H 240" />
-      {[1, 2, 3, 4].map((v) => (
-        <g key={v}>
-          <path className="scale" d={`M ${X(v)} 36 v 4`} />
-          <text className="deg" x={X(v)} y="53" textAnchor="middle">{v}</text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 export default function App() {
   const r = useMemo(() => analyse(lashley.fronts), []);
   const jit = useMemo(() => jitterTest(lashley.fronts, 0.5, 1000), []);
   const n = lashley.fronts.length;
-  const [shown, setShown] = useState(n);
-  const [playing, setPlaying] = useState(false);
-  // Phone opens on the visual field. Laptop shows both ends side by side, so the folding panel opens on the cortex.
-  const [f, setFRaw] = useState(() => (media("(min-width: 900px)") ? 1 : 0));
+  const [f, setF] = useState(0);
   const [reduced, setReduced] = useState(() => media("(prefers-reduced-motion: reduce)"));
-  const tween = useRef(0);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -135,34 +99,6 @@ export default function App() {
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  useEffect(() => {
-    if (!playing) return;
-    if (shown >= n) { setPlaying(false); return; }
-    const id = setTimeout(() => setShown((s) => s + 1), STEP_MS);
-    return () => clearTimeout(id);
-  }, [playing, shown, n]);
-
-  useEffect(() => () => cancelAnimationFrame(tween.current), []);
-
-  const setF = (v) => { cancelAnimationFrame(tween.current); setFRaw(v); };
-  const go = (target) => {
-    cancelAnimationFrame(tween.current);
-    if (reduced) { setFRaw(target); return; }
-    const from = f;
-    const start = performance.now();
-    const tick = (now) => {
-      const k = Math.min(1, (now - start) / FOLD_MS);
-      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-      setFRaw(from + (target - from) * e);
-      if (k < 1) tween.current = requestAnimationFrame(tick);
-    };
-    tween.current = requestAnimationFrame(tick);
-  };
-
-  const play = () => { setShown(1); setPlaying(true); };
-  const fieldTitle = "Visual field, right half. The edge of the aura at each drawn time.";
-  const cortexTitle = "Flat map of the primary visual cortex. The same edges, mapped from the visual field.";
-  const foldTitle = f === 0 ? fieldTitle : f === 1 ? cortexTitle : "The chart part way between the visual field and the flat map of the visual cortex.";
   const az0 = lashley.fronts[0].points[0].az_deg;
   const az1 = lashley.fronts[0].points.at(-1).az_deg;
   const sm = steps(r.t, r.mm);
@@ -170,70 +106,20 @@ export default function App() {
 
   return (
     <main>
-      <p className="mast"><span className="name">Aura Speed</span><span>A teaching tool, not a diagnosis</span></p>
-
-      <section className="first" aria-labelledby="hook-title">
-        <h1 id="hook-title">In Lashley's aura, the zigzag speeds up. The wave underneath does not.</h1>
-        <figure className="sheet">
-          <div className="panels">
-            <div className="panel fixed">
-              <Chart f={0} shown={shown} r={r} titleId="vf-title" title={fieldTitle} />
-            </div>
-            <div className="panel">
-              <Chart f={f} shown={shown} r={r} titleId="cx-title" title={foldTitle} onFold={setF} reduced={reduced} />
-            </div>
-          </div>
-          <div className="strip">
-            <p className={f < 0.5 ? "cell on" : "cell"}>
-              <span className="lab">In the eye</span> <span className="x">{f2(r.ratioDeg)}×</span>
-              <span className="what">late speed compared to early speed. It speeds up.</span>
-            </p>
-            <p className={f < 0.5 ? "cell" : "cell on"}>
-              <span className="lab">On the cortex</span> <span className="x">{f2(r.ratioMm)}×</span>
-              <span className="what">late speed compared to early speed. Steady.</span>
-            </p>
-          </div>
-          <FoldControl id="fold" f={f} setF={setF} go={go} reduced={reduced}>
-            <button type="button" className="play" onClick={play} disabled={playing}>{playing ? "Playing" : "Replay the minutes"}</button>
-          </FoldControl>
-          <span className="sr" role="status">{`minute ${lashley.fronts[shown - 1].minute}, edge ${shown} of ${n}`}</span>
-          <figcaption>
-            <b>Fig. 1.</b> Karl Lashley's aura, 1941, after Dahlem and Hadjikhani 2009.
-            Drag <b>Unfold</b> and watch the gaps between the edges.
-          </figcaption>
-        </figure>
-
-        <div className="copy">
-          <p className="hook">
-            Karl Lashley timed his own migraine aura in 1941. Unfold his drawing onto a map of the visual cortex
-            and the speed-up goes away: about {f1(r.slope)} mm per minute, or {f1(r.v1Band[0])} to {f1(r.v1Band[1])} depending
-            on how big your V1 is. <a href="#trace">Trace your own</a>.
-          </p>
-
-          <aside className="urgent" aria-labelledby="urgent-title">
-            <h2 id="urgent-title">Get urgent help now if</h2>
-            <ul>
-              <li>one side of the face droops, or an arm or leg goes weak or numb</li>
-              <li>speech is slurred or words will not come</li>
-              <li>sight is lost suddenly, like a curtain, with no moving edge</li>
-              <li>this is the worst headache of your life, or it came on in seconds</li>
-              <li>you have never had an aura before, or this one has lasted more than an hour</li>
-            </ul>
-            <p>Do not try to tell a stroke from a migraine yourself. This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
-          </aside>
-
-          <div className="readout" aria-live="polite">
-            <div className="measure">
-              <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">one aura, five timed edges</span></p>
-              <SpeedScale r={r} jit={jit} />
-            </div>
-            <ul className="key">
-              <li><span className="sw band" /> Across brain (V1) sizes: {f1(r.v1Band[0])} to {f1(r.v1Band[1])}</li>
-              <li><span className="sw jit" /> Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)}</li>
-              <li><span className="sw pub" /> Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
-            </ul>
-          </div>
-        </div>
+      <section className="scene" aria-labelledby="hook-title">
+        <h1 id="hook-title" className="sr">The zigzag speeds up. The wave underneath does not.</h1>
+        <Cloth r={r} jit={jit} fold={f} onFold={setF} reduced={reduced} />
+        <aside className="urgent" aria-labelledby="urgent-title">
+          <h2 id="urgent-title">Get urgent help now if</h2>
+          <ul>
+            <li>one side of the face droops, or an arm or leg goes weak or numb</li>
+            <li>speech is slurred or words will not come</li>
+            <li>sight is lost suddenly, like a curtain, with no moving edge</li>
+            <li>this is the worst headache of your life, or it came on in seconds</li>
+            <li>you have never had an aura before, or this one has lasted more than an hour</li>
+          </ul>
+          <p>Do not try to tell a stroke from a migraine yourself. This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
+        </aside>
       </section>
 
       <section className="below" aria-labelledby="replay-title">
@@ -243,27 +129,37 @@ export default function App() {
           The five edges were measured from the redrawn figure in Dahlem and Hadjikhani 2009.
         </p>
 
+        <div className="readout">
+          <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">one aura, five timed edges</span></p>
+          <ul className="key">
+            <li>Across brain (V1) sizes: {f1(r.v1Band[0])} to {f1(r.v1Band[1])}</li>
+            <li>Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)}</li>
+            <li>Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
+            <li>Late speed over early speed: {f2(r.ratioDeg)} times in the eye, {f2(r.ratioMm)} on the cortex</li>
+          </ul>
+        </div>
+
         <figure className="steps">
           <StepBars r={r} f={f} />
-          <FoldControl id="fold-steps" f={f} setF={setF} go={go} reduced={reduced} />
+          <FoldControl id="fold-steps" f={f} setF={setF} reduced={reduced} />
           <figcaption>
-            <b>Fig. 2.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the fold.
+            <b>Fig. 2.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the pull.
             In the visual field they run {sd.map(f2).join(", ")} degrees per minute, so the late steps are faster than the early ones.
             On the cortex they run {sm.map(f2).join(", ")} mm per minute around the fitted {f2(r.slope)}, with no build-up.
-            Bar width is the time between drawings. The handle is the same one as under Fig. 1.
+            Bar width is the time between drawings. This handle moves the cloth at the top of the page too.
           </figcaption>
         </figure>
 
         <div className="plots">
           <figure>
-            <Plot r={r} shown={shown} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The gaps grow." />
+            <Plot r={r} shown={n} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The gaps grow." />
             <figcaption>
               <b>Fig. 3.</b> What he saw: degrees from where he was looking.{" "}
               <span className="note">Late on, the edge covers {f2(r.ratioDeg)} times as much ground per minute as early on.</span>
             </figcaption>
           </figure>
           <figure>
-            <Plot r={r} shown={shown} ys={r.mm} unit="mm" line title="Edge position on the cortex against time, with a straight-line fit." />
+            <Plot r={r} shown={n} ys={r.mm} unit="mm" line title="Edge position on the cortex against time, with a straight-line fit." />
             <figcaption>
               <b>Fig. 4.</b> The same edges on a flat map of the visual cortex, in mm.{" "}
               <span className="note">On the cortex that ratio is {f2(r.ratioMm)}. The speed does not build up.</span>
@@ -285,7 +181,7 @@ export default function App() {
           <p>
             Map: w = A log(z / E2 + 1), with z the place in the visual field in degrees as a complex number,
             A = 17.3 and E2 = 0.75, as used by Dahlem and Hadjikhani 2009 and attributed there to Horton and Hoyt 1991.
-            The tinted patch on the chart is the central 1 degree. The map is drawn the same way up as the visual
+            The grey patch at the cross is the central 1 degree. The map is drawn the same way up as the visual
             field, as in the 2009 figure. In the head, the lower half of the field lies on the upper bank of the calcarine sulcus.
           </p>
         </details>

@@ -1,0 +1,615 @@
+import React, { useEffect, useRef, useState } from "react";
+import lashley from "./data/lashley1941.json";
+import { A, E2, toCortex, analyse, steps } from "./lib/aura.js";
+
+// The first screen: a tangent screen seen straight on. One black cloth, two shapes.
+// Every stitch, pin and letter is drawn at a straight blend between its place in the
+// visual field (f = 0) and its place on the flat V1 map w = A log(z / E2 + 1) (f = 1).
+const PAPER = "#141414", STITCH = "#6B6A66", INK = "#EFEAE0", ACCENT = "#35C9D6";
+const DISPLAY = '"Jost Variable", Futura, "Century Gothic", sans-serif';
+const FRONTS = lashley.fronts;
+const M0 = FRONTS[0].minute, M1 = FRONTS.at(-1).minute;
+const DROP_MS = 700, MIN_MS = 250, PIN_MS = 200, THREAD_MS = 300;
+const ARRIVE_MS = DROP_MS + (M1 - M0) * MIN_MS + PIN_MS + THREAD_MS + 900;
+const HEM = 170; // height of the strip under the hem, where the cord hangs
+const PULL = 88; // px of cord travel from eye to cortex
+const RUN_S = 10;
+const MAX_ECC = 20;
+const MAJOR = [1, 5, 10, 15, 20];
+const LABEL_AT = [2, 6, 0, 2, 2];
+const f2 = (n) => n.toFixed(2);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+// A point as [degrees x, degrees y, mm x, mm y]: its two homes.
+const mk = (ex, ey) => { const w = toCortex(Math.hypot(ex, ey), (Math.atan2(ey, ex) * 180) / Math.PI); return [ex, ey, w.x, w.y]; };
+const polar = (ecc, az) => { const a = (az * Math.PI) / 180; return mk(ecc * Math.cos(a), ecc * Math.sin(a)); };
+// The map run backwards, for the sentence that is set straight on the cortex.
+const unmap = (wx, wy) => { const m = Math.exp(wx / A), a = wy / A; return [E2 * (m * Math.cos(a) - 1), E2 * m * Math.sin(a), wx, wy]; };
+const flat = (pts) => Float32Array.from(pts.flat());
+
+const ring = (e) => Array.from({ length: 37 }, (_, i) => polar(e, -90 + i * 5));
+const spoke = (az, to = MAX_ECC) => Array.from({ length: 41 }, (_, i) => polar((to * i * i) / 1600, az));
+const RINGS = Array.from({ length: MAX_ECC }, (_, i) => ({ e: i + 1, p: flat(ring(i + 1)) }));
+const SPOKES = Array.from({ length: 13 }, (_, i) => flat(spoke(-90 + i * 15))); // half of the 24 meridians
+const CENTRE = flat([...spoke(-90, 1), ...ring(1), ...spoke(90, 1).reverse()]);
+const RING_AT = MAJOR.map((e) => ({ e, p: flat([polar(e, 0)]) }));
+const PINS = FRONTS.map((fr) => flat(fr.points.map((p) => polar(p.ecc_deg, p.az_deg))));
+const CHALK = FRONTS.map((fr, i) => {
+  const here = fr.points[LABEL_AT[i]];
+  const before = i === 0 ? here.ecc_deg * 0.5 : FRONTS[i - 1].points[LABEL_AT[i]].ecc_deg;
+  return flat([polar((here.ecc_deg + before) / 2, here.az_deg)]);
+});
+
+function layout(W, H) {
+  const hem = H - HEM;
+  if (W >= 760) {
+    const fx = Math.round(W * 0.28), fy = Math.round(H * 0.38);
+    const kF = Math.min((hem - 22 - fy) / 12.8, (W - fx - 40) / MAX_ECC);
+    const cy = Math.round((hem + 24) / 2);
+    const kC = Math.min((hem - 14 - cy) / 27.2, (W - 372 - fx) / 57.4);
+    const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(40, W * 0.03) / kC;
+    return {
+      W, H, hem, wide: true, fx, fy, kF, cx: fx, cy, kC,
+      s1: { lines: ["The zigzag speeds up."], em: e1, x: 0.2, y: [(fy - 84) / kF] },
+      s2: { lines: ["The wave underneath does not."], em: e2, x: 4, y: [0.9 * e2] },
+    };
+  }
+  const fx = 24, fy = Math.round(H * 0.35);
+  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 134 - fy) / 12.8);
+  const kC = Math.min((W - fx - 12) / 57.4, (fy - 108) / 27.2);
+  const e1 = Math.min(40, W * 0.103) / kF, e2 = Math.min(28, W * 0.072) / kC;
+  const top = (fy - 62) / kF;
+  return {
+    W, H, hem, wide: false, fx, fy, kF, cx: fx, cy: fy - 16, kC,
+    s1: { lines: ["The zigzag", "speeds up."], em: e1, x: 0.2, y: [top, top - 1.16 * e1] },
+    s2: { lines: ["The wave underneath", "does not."], em: e2, x: 3, y: [2.2 * e2, 0.95 * e2] },
+  };
+}
+
+const bx = (p, i, L, f) => (L.fx + p[i] * L.kF) * (1 - f) + (L.cx + p[i + 2] * L.kC) * f;
+const by = (p, i, L, f) => (L.fy - p[i + 1] * L.kF) * (1 - f) + (L.cy - p[i + 3] * L.kC) * f;
+
+function line(ctx, p, L, f, part = 1) {
+  const n = Math.max(2, Math.ceil((p.length / 4) * part));
+  ctx.beginPath();
+  ctx.moveTo(bx(p, 0, L, f), by(p, 0, L, f));
+  for (let i = 1; i < n; i++) ctx.lineTo(bx(p, i * 4, L, f), by(p, i * 4, L, f));
+}
+
+// One sentence as loose letters. Each letter keeps its place and its local stretch in its home sheet.
+function letters(ctx, spec, home) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `500 100px ${DISPLAY}`;
+  const out = [];
+  spec.lines.forEach((text, li) => {
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === " ") continue;
+      const a = ctx.measureText(text.slice(0, i)).width, b = ctx.measureText(text.slice(0, i + 1)).width;
+      const hx = spec.x + ((a + b) / 200) * spec.em, hy = spec.y[li] + 0.33 * spec.em, d = spec.em * 0.2;
+      out.push({ ch: text[i], k: spec.em / 100 / d, p: Float32Array.from([...home(hx, hy), ...home(hx + d, hy), ...home(hx, hy + d)]) });
+    }
+  });
+  return out;
+}
+
+function sew(ctx, list, L, f, dpr) {
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `500 100px ${DISPLAY}`;
+  for (const g of list) {
+    const x = bx(g.p, 0, L, f), y = by(g.p, 0, L, f);
+    const ax = (bx(g.p, 4, L, f) - x) * g.k, ay = (by(g.p, 4, L, f) - y) * g.k;
+    const ux = -(bx(g.p, 8, L, f) - x) * g.k, uy = -(by(g.p, 8, L, f) - y) * g.k;
+    if (Math.hypot(ux, uy) * 100 < 2.5) continue;
+    ctx.setTransform(dpr * ax, dpr * ay, dpr * ux, dpr * uy, dpr * x, dpr * y);
+    ctx.fillText(g.ch, 0, 33);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function draw(S, now) {
+  const { ctx, L, dpr } = S;
+  const f = S.f.x, t = now - S.start;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, L.W, L.H);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // The cloth ends at the hem. Under it hangs the cord.
+  const sag = clamp(f, -0.2, 1.2) * 9;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(L.W, 0); ctx.lineTo(L.W, L.hem);
+  ctx.quadraticCurveTo(L.W / 2, L.hem + 2 * sag, 0, L.hem);
+  ctx.closePath();
+  ctx.clip();
+
+  // The central 1 degree
+  line(ctx, CENTRE, L, f);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(107,106,102,0.3)";
+  ctx.fill();
+
+  // Stitching: 20 rings (5 in heavy thread) and the 13 meridians of the right half-field
+  ctx.strokeStyle = STITCH;
+  ctx.setLineDash([]);
+  ctx.lineWidth = 0.7;
+  ctx.globalAlpha = 0.5;
+  for (const r of RINGS) if (!MAJOR.includes(r.e)) { line(ctx, r.p, L, f); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([5, 3.5]);
+  for (const r of RINGS) if (MAJOR.includes(r.e)) { line(ctx, r.p, L, f); ctx.stroke(); }
+  for (const s of SPOKES) { line(ctx, s, L, f); ctx.stroke(); }
+  ctx.setLineDash([]);
+
+  ctx.font = `500 13px ${DISPLAY}`;
+  ctx.fillStyle = INK;
+  ctx.textBaseline = "alphabetic";
+  for (const r of RING_AT) {
+    const x = bx(r.p, 0, L, f), y = by(r.p, 0, L, f);
+    ctx.textAlign = r.e === 1 ? "left" : "right";
+    ctx.globalAlpha = r.e === 15 ? 1 - clamp(f * 1.6) * 0.999 : 0.85;
+    ctx.fillText(`${r.e}°`, r.e === 1 ? x + 3 : x - 4, y + 15);
+  }
+  ctx.globalAlpha = 1;
+
+  // Fixation cross
+  const X0 = L.fx * (1 - f) + L.cx * f, Y0 = L.fy * (1 - f) + L.cy * f;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(X0 - 7, Y0); ctx.lineTo(X0 + 7, Y0); ctx.moveTo(X0, Y0 - 7); ctx.lineTo(X0, Y0 + 7);
+  ctx.stroke();
+
+  // Both sentences, each straight in its own sheet
+  if (S.g1) { sew(ctx, S.g1, L, f, dpr); sew(ctx, S.g2, L, f, dpr); }
+
+  // Lashley's outlines: 19 pins each, thread wound pin to pin, the minute chalked inside
+  let live = -1;
+  FRONTS.forEach((fr, i) => { if (t >= DROP_MS + (fr.minute - M0) * MIN_MS) live = i; });
+  FRONTS.forEach((fr, i) => {
+    const at = t - DROP_MS - (fr.minute - M0) * MIN_MS;
+    if (at < 0) return;
+    const p = PINS[i], n = p.length / 4;
+    const landed = clamp(at / PIN_MS), wound = clamp((at - PIN_MS) / THREAD_MS);
+    const col = i === live ? ACCENT : INK;
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    if (wound > 0) { ctx.lineWidth = i === live ? 1.8 : 1.3; line(ctx, p, L, f, wound); ctx.stroke(); }
+    const gap = Math.hypot(bx(p, 4, L, f) - bx(p, 0, L, f), by(p, 4, L, f) - by(p, 0, L, f));
+    const rad = clamp(gap * 0.4, 1.2, L.wide ? 3.4 : 2.7);
+    for (let j = 0; j < n; j++) {
+      const k = clamp(landed * n - j);
+      if (k <= 0) break;
+      ctx.beginPath();
+      ctx.arc(bx(p, j * 4, L, f), by(p, j * 4, L, f), rad * (2 - k), 0, 6.2832);
+      ctx.fill();
+    }
+    if (wound >= 1) {
+      ctx.fillStyle = INK;
+      ctx.textAlign = "center";
+      ctx.font = `500 ${L.wide ? 19 : 16}px ${DISPLAY}`;
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 5;
+      const x = bx(CHALK[i], 0, L, f), y = by(CHALK[i], 0, L, f) + 6;
+      ctx.strokeText(String(fr.minute), x, y);
+      ctx.fillText(String(fr.minute), x, y);
+    }
+  });
+
+  // The visitor's own hollow pins
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  for (const p of S.wand.pins) {
+    ctx.beginPath();
+    ctx.arc(bx(p.p, 0, L, f), by(p.p, 0, L, f), 5, 0, 6.2832);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 10 mm of cortex, shown once the cloth is most of the way there
+  const far = clamp(2 * f - 1);
+  if (far > 0) {
+    const y = L.cy - 27.4 * L.kC - 8;
+    ctx.globalAlpha = far;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(L.cx, y - 5); ctx.lineTo(L.cx, y); ctx.lineTo(L.cx + 10 * L.kC, y); ctx.lineTo(L.cx + 10 * L.kC, y - 5);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.textAlign = "left";
+    ctx.font = `500 13px ${DISPLAY}`;
+    ctx.fillText("10 mm of cortex", L.cx + 10 * L.kC + 8, y + 1);
+    ctx.globalAlpha = 1;
+  }
+
+  // The wand: a matte stick with a white target on the end
+  if (S.wand.mode === "ready" || S.wand.mode === "run") {
+    const x = S.wand.pos ? S.wand.pos.x : L.fx, y = S.wand.pos ? S.wand.pos.y : L.fy;
+    ctx.strokeStyle = "#2E2E2C";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 8); ctx.lineTo(x + L.W * 0.55, y + L.W * 0.75);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(x, y, 6.5, 0, 6.2832);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  // The hem, sagging a little under the pull
+  ctx.strokeStyle = STITCH;
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([6, 4]);
+  for (const o of [0, 5]) {
+    ctx.beginPath();
+    ctx.moveTo(0, L.hem + o);
+    ctx.quadraticCurveTo(L.W / 2, L.hem + o + 2 * sag, L.W, L.hem + o);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+// The tailor's tape: speed on the cortex with every range found, and the four uneven steps.
+function Tape({ r, jit, box }) {
+  const X = (v) => 14 + (v - 0.9) * 94.86;
+  const st = steps(r.t, r.mm);
+  const marks = [];
+  for (let i = 10; i <= 44; i++) marks.push(i / 10);
+  const lab = [...st].sort((a, b) => a - b).map((v, i, all) => ({ v, x: X(v) + (all[i + 1] - v < 0.3 ? -3 : i > 0 && v - all[i - 1] < 0.3 ? 3 : 0) }));
+  return (
+    <svg ref={box} className="tape" viewBox="0 0 360 133" role="img"
+      aria-label={`Tape from 1 to 4 mm per minute. Fitted speed ${f2(r.slope)}. Across V1 sizes ${f2(r.v1Band[0])} to ${f2(r.v1Band[1])}. Tracing jitter ${f2(jit.low)} to ${f2(jit.high)}. The four steps between drawings: ${st.map(f2).join(", ")}. Published: 2 to 3, Hansen 2013, and about 3, Dahlem 2009.`}>
+      <rect className="tape-back" x="0" y="0" width="360" height="133" />
+      <text className="tape-big" x="14" y="21">{f2(r.slope)} mm per minute</text>
+      <text className="tape-note" x="346" y="21" textAnchor="end">one aura, five edges</text>
+      <path className="tape-band" d={`M ${X(r.v1Band[0])} 31 v 10 M ${X(r.v1Band[0])} 36 H ${X(r.v1Band[1])} M ${X(r.v1Band[1])} 31 v 10`} />
+      <path className="tape-jit" d={`M ${X(jit.low)} 36 H ${X(jit.high)}`} />
+      <rect className="tape-body" x="14" y="46" width="332" height="26" />
+      {marks.map((v) => <path key={v} className="tape-mark" d={`M ${X(v)} 72 v ${Number.isInteger(v) ? -26 : Number.isInteger(v * 2) ? -11 : -6}`} />)}
+      {[1, 2, 3, 4].map((v) => <text key={v} className="tape-num" x={X(v) + 4} y="60">{v}</text>)}
+      <path className="tape-fit" d={`M ${X(r.slope)} 29 V 72`} />
+      <circle className="tape-pin" cx={X(r.slope)} cy="28" r="4" />
+      {st.map((v, i) => <path key={i} className="tape-step" d={`M ${X(v)} 72 v 9`} />)}
+      {lab.map((s) => <text key={s.v} className="tape-note" x={s.x} y="92" textAnchor="middle">{f2(s.v)}</text>)}
+      <path className="tape-band" d={`M ${X(2)} 96 v 6 H ${X(3)} v -6`} />
+      <path className="tape-pub" d={`M ${X(3)} 95 v 10`} />
+      <text className="tape-note" x="14" y="116">Dashed: V1 size {f2(r.v1Band[0])} to {f2(r.v1Band[1])}. Solid: jitter {f2(jit.low)} to {f2(jit.high)}.</text>
+      <text className="tape-note" x="14" y="130">Ticks: the four steps. Bracket: published 2 to 3, about 3.</text>
+    </svg>
+  );
+}
+
+export default function Cloth({ r, jit, fold, onFold, reduced }) {
+  const stage = useRef(null), canvas = useRef(null), cord = useRef(null), string = useRef(null), toggle = useRef(null);
+  const counter = useRef(null), hand = useRef(null), watchText = useRef(null), tape = useRef(null);
+  const S = useRef(null);
+  const audio = useRef(null);
+  const [sound, setSound] = useState(false);
+  const [shown, setShown] = useState(FRONTS.length);
+  const [end, setEnd] = useState("eye");
+  const [goal, setGoal] = useState(fold);
+  const [pulled, setPulled] = useState(false);
+  const [wand, setWand] = useState({ mode: "off" });
+  const soundRef = useRef(false), reducedRef = useRef(reduced), wandUI = useRef(setWand);
+  soundRef.current = sound;
+  reducedRef.current = reduced;
+
+  const tick = (hz = 1900) => {
+    const ac = audio.current;
+    if (!ac || !soundRef.current) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = "square";
+    o.frequency.value = hz;
+    g.gain.setValueAtTime(0.07, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + 0.05);
+  };
+
+  useEffect(() => {
+    const cv = canvas.current, ctx = cv.getContext("2d");
+    const st = (S.current = {
+      ctx, dpr: 1, L: null, g1: null, g2: null, raf: 0, last: 0, shown: -1, end: "", pulled: false,
+      start: reducedRef.current ? -1e9 : performance.now(),
+      f: { x: fold, v: 0, target: fold, moving: false },
+      wand: { mode: "off", pins: [], pos: null, t0: 0, next: 1, from: null },
+    });
+
+    const ratio = (f) => {
+      const y = r.t.map((_, i) => (1 - f) * r.deg[i] * st.L.kF + f * r.mm[i] * st.L.kC);
+      const n = y.length - 1, mid = Math.floor(y.length / 2);
+      return (y[n] - y[mid]) / (r.t[n] - r.t[mid]) / ((y[mid] - y[0]) / (r.t[mid] - r.t[0]));
+    };
+
+    const finish = () => {
+      const w = st.wand, pins = w.pins;
+      const mx = pins.reduce((a, p) => a + p.p[0], 0), my = pins.reduce((a, p) => a + p.p[1], 0);
+      const az = (Math.atan2(my, mx) * 180) / Math.PI;
+      const ecc = pins.map((p) => Math.hypot(p.p[0], p.p[1]));
+      const mid = Math.floor(ecc.length / 2);
+      w.mode = "done";
+      w.pos = null;
+      if (!(ecc[mid] - ecc[0] > 0.3) || !(ecc.at(-1) - ecc[mid] > 0)) {
+        wandUI.current({ mode: "done", problem: "The target has to keep moving out from the cross. Try again." });
+        return;
+      }
+      // The same analyse() that measures Lashley's edges, on ten one-point edges along the thumb's own direction.
+      const got = analyse(pins.map((_, i) => ({ minute: i + 1, points: [{ az_deg: az, ecc_deg: ecc[i] }] })));
+      st.f.target = 1;
+      wandUI.current({ mode: "done", eye: got.ratioDeg, cortex: got.ratioMm });
+    };
+
+    const frame = (now) => {
+      st.raf = 0;
+      const dt = Math.min(0.032, (now - st.last) / 1000 || 0.016);
+      st.last = now;
+      const s = st.f, w = st.wand;
+      if (reducedRef.current) { s.x = s.target; s.v = 0; }
+      else {
+        // Stiff spring: about 350 ms to settle, a little overshoot
+        s.v += (330 * (s.target - s.x) - 23 * s.v) * dt;
+        s.x += s.v * dt;
+        if (Math.abs(s.target - s.x) < 0.0006 && Math.abs(s.v) < 0.004) { s.x = s.target; s.v = 0; }
+      }
+      const still = s.x === s.target;
+      if (still && s.moving && (s.x === 0 || s.x === 1)) tick(900);
+      s.moving = !still;
+
+      if (w.mode === "run") {
+        const el = (now - w.t0) / 1000;
+        while (w.next <= RUN_S && el >= w.next) {
+          w.pins.push({ p: Float32Array.from(mk(Math.max(0, (w.pos.x - st.L.fx) / st.L.kF), (st.L.fy - w.pos.y) / st.L.kF)) });
+          w.next++;
+          tick();
+        }
+        if (w.next > RUN_S) finish();
+      }
+
+      draw(st, now);
+
+      // Things that sit on the cloth as plain elements
+      const fc = clamp(s.x), t = now - st.start, sagging = clamp(s.x, -0.2, 1.2);
+      const sway = t > DROP_MS && t < ARRIVE_MS ? 7 * Math.sin((t - DROP_MS) / 150) * Math.exp(-(t - DROP_MS) / 420) : 0;
+      cord.current.style.transform = `translateY(${sagging * 9}px) rotate(${sway.toFixed(2)}deg)`;
+      string.current.style.transform = `scaleY(${(26 + sagging * PULL) / 26})`;
+      toggle.current.style.transform = `translateY(${sagging * PULL}px)`;
+      const text = `${f2(ratio(fc))}×`;
+      if (counter.current.textContent !== text) counter.current.textContent = text;
+      tape.current.style.opacity = w.mode === "off" ? clamp((fc - 0.62) / 0.38) : 0;
+      const minute = w.mode === "run" ? (now - w.t0) / 1000 : t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS);
+      hand.current.setAttribute("transform", `rotate(${(minute * (w.mode === "run" ? 36 : 6)).toFixed(1)} 30 36)`);
+      const say = w.mode === "run" ? `${Math.min(RUN_S, Math.floor(minute))} s` : `minute ${Math.floor(minute)}`;
+      if (watchText.current.textContent !== say) watchText.current.textContent = say;
+      const n = FRONTS.filter((fr) => t >= DROP_MS + (fr.minute - M0) * MIN_MS).length;
+      if (n !== st.shown) { st.shown = n; setShown(n); }
+      const e = fc < 0.04 ? "eye" : fc > 0.96 ? "cortex" : "mid";
+      if (e !== st.end) { st.end = e; setEnd(e); }
+      if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
+
+      if (!still || t < ARRIVE_MS || w.mode === "run") st.raf = requestAnimationFrame(frame);
+    };
+    st.kick = () => { if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(frame); } };
+    st.finish = finish;
+
+    const fit = () => {
+      const b = stage.current.getBoundingClientRect();
+      if (!b.width) return;
+      st.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(b.width * st.dpr);
+      cv.height = Math.round(b.height * st.dpr);
+      st.L = layout(b.width, b.height);
+      st.g1 = letters(ctx, st.L.s1, mk);
+      st.g2 = letters(ctx, st.L.s2, unmap);
+      stage.current.style.setProperty("--fx", `${st.L.fx}px`);
+      stage.current.style.setProperty("--fy", `${st.L.fy}px`);
+      stage.current.style.setProperty("--tape", `${Math.round(st.L.cy + 17.2 * st.L.kC)}px`);
+      st.kick();
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage.current);
+    document.fonts?.load(`500 100px "Jost Variable"`).then(fit, () => {});
+    return () => { ro.disconnect(); cancelAnimationFrame(st.raf); audio.current?.close?.(); };
+  }, []);
+
+  // The handle under Fig. 2 moves the same cloth
+  useEffect(() => {
+    const st = S.current;
+    if (st && st.f.target !== fold) { st.f.target = fold; setGoal(fold); st.kick(); }
+  }, [fold]);
+
+  const aim = (v, commit) => {
+    const st = S.current;
+    const next = reducedRef.current ? Math.round(v) : clamp(v);
+    st.f.target = next;
+    st.kick();
+    if (commit) { setGoal(next); onFold(next); }
+  };
+  const flip = () => aim(S.current.f.target < 0.5 ? 1 : 0, true);
+
+  // Cord: drag it down, tap it, or use the arrow keys
+  const grab = useRef(null);
+  const cordDown = (e) => { grab.current = { y: e.clientY, f: S.current.f.target, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const cordMove = (e) => {
+    const g = grab.current;
+    if (!g) return;
+    if (Math.abs(e.clientY - g.y) > 5) g.moved = true;
+    if (g.moved) aim(g.f + (e.clientY - g.y) / PULL);
+  };
+  const cordUp = () => {
+    const g = grab.current;
+    if (!g) return;
+    grab.current = null;
+    if (g.moved) aim(S.current.f.target, true); else flip();
+  };
+  const cordKey = (e) => {
+    const step = reducedRef.current ? 1 : 0.1, now = S.current.f.target;
+    const to = { ArrowDown: now + step, ArrowRight: now + step, ArrowUp: now - step, ArrowLeft: now - step, Home: 0, End: 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); aim(to, true); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+  };
+
+  // Cloth: drag sideways to stretch it. With the wand out, the drag moves the target instead.
+  const at = (e) => { const b = canvas.current.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+  const startRun = (from) => {
+    const st = S.current, w = st.wand;
+    st.f.x = st.f.target = 0;
+    st.f.v = 0;
+    Object.assign(w, { mode: "run", pins: [], next: 1, t0: performance.now(), from, pos: { x: st.L.fx, y: st.L.fy } });
+    setWand({ mode: "run" });
+    st.kick();
+  };
+  const clothDown = (e) => {
+    const st = S.current, w = st.wand;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (w.mode === "ready") { startRun(at(e)); return; }
+    if (w.mode === "off") grab.current = { x: e.clientX, f: st.f.target, cloth: true };
+  };
+  const clothMove = (e) => {
+    const st = S.current, w = st.wand;
+    if (w.mode === "run" && w.from) {
+      const p = at(e);
+      w.pos = { x: clamp(st.L.fx + p.x - w.from.x, st.L.fx, st.L.W - 4), y: clamp(st.L.fy + p.y - w.from.y, 4, st.L.hem - 4) };
+      return;
+    }
+    const g = grab.current;
+    if (g?.cloth && Math.abs(e.clientX - g.x) > 4) { g.moved = true; aim(g.f + (e.clientX - g.x) / (Math.min(st.L.W, 760) * 0.62)); }
+  };
+  const clothUp = () => {
+    const st = S.current, w = st.wand;
+    if (w.mode === "run" && w.from) {
+      Object.assign(w, { mode: "ready", pins: [], pos: null });
+      setWand({ mode: "ready", note: "Keep your thumb down for the whole ten seconds." });
+      st.kick();
+      return;
+    }
+    const g = grab.current;
+    grab.current = null;
+    if (g?.cloth && g.moved) aim(st.f.target, true);
+  };
+  // Keyboard run: the arrow keys move the target while the stopwatch runs
+  const stageKey = (e) => {
+    const st = S.current, w = st.wand;
+    if (w.mode !== "run" || w.from) return;
+    const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const k = st.L.kF * 0.4;
+    w.pos = { x: clamp(w.pos.x + d[0] * k, st.L.fx, st.L.W - 4), y: clamp(w.pos.y + d[1] * k, 4, st.L.hem - 4) };
+  };
+
+  const takeWand = () => {
+    const st = S.current;
+    Object.assign(st.wand, { mode: "ready", pins: [], pos: null });
+    st.f.target = 0;
+    setGoal(0);
+    onFold(0);
+    setWand({ mode: "ready" });
+    st.kick();
+  };
+  const dropWand = () => {
+    const st = S.current;
+    Object.assign(st.wand, { mode: "off", pins: [], pos: null });
+    setWand({ mode: "off" });
+    st.kick();
+  };
+  const replay = () => { const st = S.current; if (reducedRef.current) return; st.start = performance.now() - DROP_MS; st.kick(); };
+  const flipSound = () => {
+    if (!sound && !audio.current) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio.current = new AC(); }
+    audio.current?.resume?.();
+    setSound(!sound);
+  };
+
+  const where = end === "eye" ? "in the eye: visual field, right half" : end === "cortex" ? "on the cortex: flat V1 map" : "part way between eye and cortex";
+  const live = FRONTS[Math.max(0, shown - 1)];
+  return (
+    <div className={wand.mode === "off" ? "stage" : "stage wanding"} ref={stage} onKeyDown={stageKey}>
+      <div className="cloth">
+        <canvas ref={canvas} role="img" aria-labelledby="cx-title" onPointerDown={clothDown} onPointerMove={clothMove} onPointerUp={clothUp} onPointerCancel={clothUp} />
+        <p id="cx-title" className="sr">
+          A tangent screen: black cloth with stitched rings and meridians. Lashley's five timed edges are pinned to it.
+          Pulling the cord stretches the cloth from the visual field onto the flat map of the visual cortex. {where}.
+        </p>
+        <p id="vf-title" className="sr">Visual field, right half. The edge of the aura at each drawn time.</p>
+        <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
+
+        <div className="clock">
+          <button type="button" className="switch" aria-pressed={sound} onClick={flipSound}>Tick: {sound ? "on" : "off"}</button>
+          <button type="button" className="watch" onClick={replay} aria-label="Stopwatch. Replay the minutes">
+            <svg viewBox="0 0 60 66" aria-hidden="true">
+              <path className="w-line" d="M 30 10 V 4 M 24 4 H 36" />
+              <circle className="w-line" cx="30" cy="36" r="25" />
+              {Array.from({ length: 12 }, (_, i) => <path key={i} className="w-mark" transform={`rotate(${i * 30} 30 36)`} d="M 30 14 v 4" />)}
+              <path ref={hand} className="w-hand" d="M 30 36 V 16" transform="rotate(90 30 36)" />
+              <circle className="w-hub" cx="30" cy="36" r="2.2" />
+            </svg>
+            <span ref={watchText}>minute {M1}</span>
+          </button>
+        </div>
+
+        <p className="counter">
+          <span className="x" ref={counter}>{f2(fold ? r.ratioMm : r.ratioDeg)}×</span>
+          <span className="what">late speed over early speed</span>
+          <span className="where">{where}</span>
+        </p>
+
+        <Tape r={r} jit={jit} box={tape} />
+
+        <div className="label">
+          {wand.mode === "off" && (
+            <>
+              <p>
+                Karl Lashley timed his own migraine aura in 1941. Pull the cord to stretch his drawing onto a map of the
+                visual cortex: about {r.slope.toFixed(1)} mm per minute, or {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} depending on how big your V1 is.
+              </p>
+              <p className="tag"><b>Aura Speed.</b> A teaching tool, not a diagnosis.</p>
+            </>
+          )}
+          {wand.mode !== "off" && (
+            <div role="status">
+              {wand.mode === "ready" && <p><b>Your turn.</b> Drag the white target out from the cross for ten seconds, as steady as you can. {wand.note}</p>}
+              {wand.mode === "run" && <p><b>Keep going.</b> A hollow pin drops under your thumb at every tick.</p>}
+              {wand.mode === "done" && wand.problem && <p>{wand.problem}</p>}
+              {wand.mode === "done" && !wand.problem && (
+                <p>
+                  <b>Your thumb, not an aura.</b> Late speed over early: {f2(wand.eye)}× in the eye, {f2(wand.cortex)}× on the cortex.
+                  Lashley's aura: {f2(r.ratioDeg)}× and {f2(r.ratioMm)}×.{" "}
+                  {wand.cortex < 0.8 ? "A steady thumb bunches up on the cortex. To match the aura, speed up as you go." : wand.cortex > 1.25 ? "Your thumb sped up more than his aura did." : "On the cortex your thumb kept an even pace, as his aura did."}
+                </p>
+              )}
+            </div>
+          )}
+          {wand.mode !== "off" && (
+            <p className="row">
+              {wand.mode === "ready" && <button type="button" className="chip" onClick={() => startRun(null)}>Start with arrow keys</button>}
+              {wand.mode === "done" && <button type="button" className="chip" onClick={takeWand}>Try again</button>}
+              <button type="button" className="chip" onClick={dropWand}>Put the wand away</button>
+            </p>
+          )}
+        </div>
+
+        <div
+          id="fold" ref={cord} className="cord" role="slider" tabIndex={0}
+          aria-label="Pull the cord: eye to brain" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(goal * 100)}
+          aria-valuetext={goal === 0 ? "visual field" : goal === 1 ? "visual cortex" : `${Math.round(goal * 100)} percent stretched`}
+          onPointerDown={cordDown} onPointerMove={cordMove} onPointerUp={cordUp} onPointerCancel={cordUp} onKeyDown={cordKey}
+        >
+          <span className="string" ref={string} />
+          <span className="toggle" ref={toggle} />
+        </div>
+        <div className="beside">
+          <span className="chalk">{goal < 0.5 ? "Pull the cord" : "Tap the cord to let go"}</span>
+          {pulled && wand.mode === "off" && <button type="button" className="chip turn" onClick={takeWand}>Your turn</button>}
+          <a className="chip own" href="#trace">Trace your own aura</a>
+        </div>
+      </div>
+    </div>
+  );
+}
