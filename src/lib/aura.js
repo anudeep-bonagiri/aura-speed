@@ -95,3 +95,45 @@ export function jitterTest(fronts, jitter = 0.5, runs = 1000, seed = 1941) {
   slopes.sort((p, q) => p - q);
   return { low: slopes[Math.floor(runs * 0.025)], high: slopes[Math.ceil(runs * 0.975) - 1], minR2 };
 }
+
+// The checks below each change one thing about Lashley's drawings and fit the line again.
+
+// Move each whole drawing in, not at all, or out by `shift` degrees, in all 243 combinations.
+// The lowest and highest slope, so this is the worst case and not a 95% range.
+export function wholeDrawingTest(fronts, shift = 0.5) {
+  let low = Infinity, high = -Infinity;
+  for (let c = 0; c < 3 ** fronts.length; c++) {
+    const { slope } = analyse(fronts.map((f, i) => {
+      const by = ((Math.floor(c / 3 ** i) % 3) - 1) * shift;
+      return { ...f, points: f.points.map((p) => ({ ...p, ecc_deg: p.ecc_deg + by })) };
+    }));
+    low = Math.min(low, slope);
+    high = Math.max(high, slope);
+  }
+  return { low, high };
+}
+
+// Leave out one drawing at a time. The lowest and highest slope.
+export function leaveOneOut(fronts) {
+  const slopes = fronts.map((_, i) => analyse(fronts.filter((_, j) => j !== i)).slope);
+  return { low: Math.min(...slopes), high: Math.max(...slopes) };
+}
+
+// The 2009 figure sets its degrees by assuming the blind spot is 10 degrees out. A 2021 study puts it near 16.
+// Redo the scale on the same flat sheet with the blind spot somewhere else.
+export const BLIND_SPOT_2009 = 10;
+export const BLIND_SPOT_2021 = 16;
+export function rescaled(fronts, to = BLIND_SPOT_2021, from = BLIND_SPOT_2009) {
+  const k = Math.tan(rad(to)) / Math.tan(rad(from));
+  return fronts.map((f) => ({ ...f, points: f.points.map((p) => ({ ...p, ecc_deg: (Math.atan(k * Math.tan(rad(p.ecc_deg))) * 180) / Math.PI })) }));
+}
+
+// Control: an edge with the same start and end that crosses the visual field at a steady speed.
+// The map alone squeezes its late steps, so this is what "nothing going on" looks like on the cortex.
+export function steadyControl(fronts) {
+  const a = fronts[0], b = fronts.at(-1);
+  return analyse(fronts.map((f) => ({
+    minute: f.minute,
+    points: a.points.map((p, j) => ({ az_deg: p.az_deg, ecc_deg: p.ecc_deg + ((b.points[j].ecc_deg - p.ecc_deg) * (f.minute - a.minute)) / (b.minute - a.minute) })),
+  })));
+}

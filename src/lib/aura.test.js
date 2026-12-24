@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps } from "./aura.js";
+import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps, wholeDrawingTest, leaveOneOut, rescaled, steadyControl } from "./aura.js";
 import lashley from "../data/lashley1941.json";
 
 describe("retinotopic map", () => {
@@ -88,5 +88,19 @@ describe("Lashley 1941 outlines", () => {
     const j = jitterTest(lashley.fronts, 0.5, 2000);
     expect(j.low).toBeCloseTo(2.64, 2);
     expect(j.high).toBeCloseTo(2.76, 2);
+  });
+  it("holds up when a whole drawing is off, one is left out, or the degree scale is wrong", () => {
+    const whole = wholeDrawingTest(lashley.fronts, 0.5);
+    expect(whole.low).toBeCloseTo(2.34, 2);
+    expect(whole.high).toBeCloseTo(3.08, 2);
+    const out = leaveOneOut(lashley.fronts);
+    expect(out.low).toBeCloseTo(2.52, 2);
+    expect(out.high).toBeCloseTo(2.99, 2);
+    expect(analyse(rescaled(lashley.fronts)).slope).toBeCloseTo(2.74, 2);
+  });
+  it("is not what the map does to any edge: a steady one gives 0.46 on the cortex", () => {
+    const c = steadyControl(lashley.fronts);
+    expect(c.ratioDeg).toBeCloseTo(1, 9);
+    expect(c.ratioMm).toBeCloseTo(0.46, 2);
   });
 });
