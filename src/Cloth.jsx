@@ -17,6 +17,8 @@ const minuteAt = (t) => (t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t
 const timeAt = (m) => (m < M0 ? (DROP_MS * m) / M0 : DROP_MS + (m - M0) * MIN_MS);
 const LOW = Math.max(...FRONTS.flatMap((fr) => fr.points.map((q) => -q.ecc_deg * Math.sin((q.az_deg * Math.PI) / 180)))); // lowest pin, degrees under the cross
 const HEM = 170; // height of the strip under the hem, where the cord hangs
+const HEM_PHONE = 366; // on a phone the cord, both numbers and the buttons hang right under the map, with the label and the minute slider below them
+const MAST = 126; // on a phone the name and safety line end here
 const PULL = 88; // px of cord travel from eye to cortex
 const RUN_S = 10;
 const MAX_ECC = 20;
@@ -62,15 +64,17 @@ function layout(W, H) {
       s2: { lines: ["The wave", "underneath", "does not."], em: e2, x: 32, y: [3.3 * e2, 2.1 * e2, 0.9 * e2] },
     };
   }
-  const fx = 24, fy = Math.round(H * 0.34);
-  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 156 - fy) / LOW);
-  const kC = Math.min((W - fx - 12) / 57.4, (fy - 108) / 27.2);
-  const e1 = Math.min(40, W * 0.103) / kF, e2 = Math.min(28, W * 0.072) / kC;
-  const head = 146, top = (fy - head) / kF;
+  // Phone: one headline line under the name, the map under it, and the hem high enough that the cord is on the first screen
+  const fx = 24, low = H - HEM_PHONE;
+  const p1 = Math.min(40, (W - fx - 16) / 10.1), base = MAST + 10 + 0.76 * p1, fy = Math.round(base + 38);
+  const kF = Math.min((W - fx - 14) / MAX_ECC, (low - 34 - fy) / LOW);
+  const p2 = Math.min(26, W * 0.064), cy = Math.round(MAST + 8 + 3 * p2);
+  // The tape lies under the pins and ends above the hem
+  const kC = Math.min((W - fx - 12) / 57.4, (low - 6 - ((W - 16) * 133) / 360 - cy) / 17.2);
+  const e1 = p1 / kF, e2 = p2 / kC;
   return {
-    W, H, hem, wide: false, fx, fy, kF, cx: fx, cy: fy - 16, kC,
-    plain: { x: fx + 3, y: head + 2.0 * e1 * kF },
-    s1: { lines: ["The zigzag", "speeds up."], em: e1, x: 0.2, y: [top, top - 1.16 * e1] },
+    W, H, hem: low, wide: false, fx, fy, kF, cx: fx, cy, kC, top: MAST,
+    s1: { lines: ["The zigzag speeds up."], em: e1, x: 0.2, y: [(fy - base) / kF] },
     s2: { lines: ["The wave underneath", "does not."], em: e2, x: 3, y: [2.2 * e2, 0.95 * e2] },
   };
 }
@@ -138,7 +142,7 @@ function draw(S) {
   const sag = clamp(f, -0.2, 1.2) * 9;
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.lineTo(L.W, 0); ctx.lineTo(L.W, L.hem);
+  ctx.moveTo(0, L.top || 0); ctx.lineTo(L.W, L.top || 0); ctx.lineTo(L.W, L.hem);
   ctx.quadraticCurveTo(L.W / 2, L.hem + 2 * sag, 0, L.hem);
   ctx.closePath();
   ctx.clip();
@@ -194,25 +198,9 @@ function draw(S) {
   ctx.moveTo(X0 - 7, Y0); ctx.lineTo(X0 + 7, Y0); ctx.moveTo(X0, Y0 - 7); ctx.lineTo(X0, Y0 + 7);
   ctx.stroke();
 
-  // Both sentences, each straight in its own sheet
-  // On a phone the squeezed sentence is too small to read at the eye end, so there the words are
-  // chalked straight under the headline instead. Pulling the cord fades that line into the stretched one.
-  const plainly = L.plain ? 1 - clamp(f * 2.5) : 0;
-  if (S.g1) { sew(ctx, S.g1, L, f, dpr, 1 - 0.65 * clamp(f)); sew(ctx, S.g2, L, f, dpr, 1 - plainly); } // the crumpled first sentence steps back
-  if (plainly > 0) {
-    const words = "The wave underneath does not.";
-    ctx.font = `500 24px ${DISPLAY}`;
-    const size = Math.min(24, (24 * (L.W - L.plain.x - 12)) / ctx.measureText(words).width);
-    ctx.font = `500 ${size}px ${DISPLAY}`;
-    ctx.textAlign = "left";
-    ctx.globalAlpha = plainly;
-    ctx.strokeStyle = PAPER;
-    ctx.lineWidth = 9;
-    ctx.strokeText(words, L.plain.x, L.plain.y);
-    ctx.fillStyle = INK;
-    ctx.fillText(words, L.plain.x, L.plain.y);
-    ctx.globalAlpha = 1;
-  }
+  // Both sentences, each straight in its own sheet. Only one shows at a time: the first is flat and
+  // readable at the eye end and fades as it crumples; the second comes in once the cord is pulled.
+  if (S.g1) { sew(ctx, S.g1, L, f, dpr, 1 - clamp(f / 0.45)); sew(ctx, S.g2, L, f, dpr, clamp((f - 0.5) / 0.4)); }
 
   // Lashley's whole path as a faint chalk line, there from the first frame, so the cloth is never empty
   ctx.strokeStyle = INK;
@@ -356,14 +344,28 @@ function Tape({ r, jit, box }) {
   );
 }
 
+// Three ticks: the ground the edge covers in one early minute, then in one late minute.
+// The late gap is k times the early one, so k near 1 draws even ticks.
+function Pace({ k }) {
+  const mid = 3 + 134 / (1 + k);
+  return (
+    <svg className="pace" viewBox="0 0 140 27" role="img" aria-label={`Ground covered in one early minute, then one late minute. The late gap is ${f2(k)} times the early one.`}>
+      <path d={`M 3 7 H 137 M 3 1 V 13 M ${mid} 1 V 13 M 137 1 V 13`} />
+      <text x={(3 + mid) / 2} y="25" textAnchor="middle">early</text>
+      <text x={(mid + 137) / 2} y="25" textAnchor="middle">late</text>
+    </svg>
+  );
+}
+
 export default function Cloth({ r, jit, fold, onFold, reduced }) {
   const stage = useRef(null), canvas = useRef(null), cord = useRef(null), string = useRef(null), toggle = useRef(null);
-  const counter = useRef(null), hand = useRef(null), watchText = useRef(null), tape = useRef(null), scrub = useRef(null);
+  const hand = useRef(null), watchText = useRef(null), tape = useRef(null), scrub = useRef(null);
   const S = useRef(null);
   const audio = useRef(null);
   const [sound, setSound] = useState(false);
   const [shown, setShown] = useState(FRONTS.length);
   const [end, setEnd] = useState("eye");
+  const [brain, setBrain] = useState(fold >= 0.5); // which of the two numbers matches the cloth as it is now
   const [goal, setGoal] = useState(fold);
   const [pulled, setPulled] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -395,12 +397,6 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       f: { x: fold, v: 0, target: fold, moving: false },
       wand: { mode: "off", pins: [], pos: null, t0: 0, next: 1, from: null },
     });
-
-    const ratio = (f) => {
-      const y = r.t.map((_, i) => (1 - f) * r.deg[i] * st.L.kF + f * r.mm[i] * st.L.kC);
-      const n = y.length - 1, mid = Math.floor(y.length / 2);
-      return (y[n] - y[mid]) / (r.t[n] - r.t[mid]) / ((y[mid] - y[0]) / (r.t[mid] - r.t[0]));
-    };
 
     const finish = () => {
       const w = st.wand, pins = w.pins;
@@ -462,8 +458,6 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       const u = (t - (ARRIVE_MS - 800)) / 800;
       const hop = u > 0 && u < 1 ? 10 * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) : 0;
       toggle.current.style.transform = `translateY(${sagging * PULL + hop}px)`;
-      const text = `${f2(ratio(fc))}×`;
-      if (counter.current.textContent !== text) counter.current.textContent = text;
       tape.current.style.opacity = w.mode === "off" ? clamp((fc - 0.62) / 0.38) : 0;
       const at = minuteAt(st.t);
       const minute = w.mode === "run" ? (now - w.t0) / 1000 : at;
@@ -478,6 +472,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       if (n !== st.shown) { st.shown = n; setShown(n); }
       const e = fc < 0.04 ? "eye" : fc > 0.96 ? "cortex" : "mid";
       if (e !== st.end) { st.end = e; setEnd(e); }
+      if (fc >= 0.5 !== st.brain) { st.brain = fc >= 0.5; setBrain(st.brain); }
       if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
 
       if (s.x !== s.target || t < ARRIVE_MS || st.playing || w.mode === "run") st.raf = requestAnimationFrame(frame);
@@ -496,6 +491,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       st.g2 = letters(ctx, st.L.s2, unmap);
       stage.current.style.setProperty("--fx", `${st.L.fx}px`);
       stage.current.style.setProperty("--fy", `${st.L.fy}px`);
+      stage.current.style.setProperty("--hem", `${st.L.hem}px`);
       stage.current.style.setProperty("--tape", `${Math.round(st.L.cy + 17.2 * st.L.kC)}px`);
       st.kick();
     };
@@ -630,19 +626,20 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         <canvas ref={canvas} role="img" aria-labelledby="cx-title" onPointerDown={clothDown} onPointerMove={clothMove} onPointerUp={clothUp} onPointerCancel={clothUp} />
         <p id="cx-title" className="sr">
           A tangent screen: black cloth with stitched rings and meridians. Lashley's five timed edges are pinned to it.
+          Stitched into it: {brain ? "The wave underneath does not." : "The zigzag speeds up."}
           Pulling the cord stretches the cloth from the visual field onto the flat map of the visual cortex. {where}.
         </p>
         <p id="vf-title" className="sr">Visual field, right half. The edge of the aura at each drawn time.</p>
         <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
 
         <div className="mast">
-          <p className="name"><b>Aura Speed:</b> how a migraine aura moves across your vision</p>
+          <h1 id="hook-title" className="name"><b>Aura Speed.</b> Trace your zigzag, pull the cord, see the wave's speed in mm per minute.</h1>
           <p className="safe">Not a diagnosis. Face droop, weak arm, slurred speech: call emergency services. <a href="#urgent-title">Full list</a></p>
         </div>
 
         <div className="clock">
           <button type="button" className="switch" role="switch" aria-checked={sound} onClick={flipSound}>
-            Ticking sound <span className="track" aria-hidden="true"><span className="knob" /></span> <span className="state">{sound ? "on" : "off"}</span>
+            <span className="long">Ticking sound</span><span className="short">Sound</span> <span className="track" aria-hidden="true"><span className="knob" /></span> <span className="state">{sound ? "on" : "off"}</span>
           </button>
           <button type="button" className="watch" onClick={replay} aria-label="Stopwatch. Replay the minutes">
             <svg viewBox="0 0 60 66" aria-hidden="true">
@@ -656,14 +653,24 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           </button>
         </div>
 
-        <p className="counter">
-          <span className="x" ref={counter}>{f2(fold ? r.ratioMm : r.ratioDeg)}×</span>
-          <span className="what">
-            {end === "eye" && <>faster late than early in what you see, over all five drawings (minutes {M0} to {M1}). On the brain's surface: {f2(r.ratioMm)}×, about {r.slope.toFixed(1)} mm per minute ({r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} across brain sizes).</>}
-            {end === "mid" && <>late speed over early speed, part way between what you see and the brain's surface.</>}
-            {end === "cortex" && <>late speed over early speed on the brain's surface, over all five drawings: about {r.slope.toFixed(1)} mm per minute. In what you see it was {f2(r.ratioDeg)}×.</>}
-          </span>
-        </p>
+        <div className="duo">
+          <p className={brain ? "cell" : "cell on"}>
+            <span className="lab">In the eye</span>
+            <span className="x">{f2(r.ratioDeg)}×</span>
+            <Pace k={r.ratioDeg} />
+            <span className="what">It speeds up.</span>
+          </p>
+          <p className={brain ? "cell on" : "cell"}>
+            <span className="lab">On the brain</span>
+            <span className="x">{f2(r.ratioMm)}×</span>
+            <Pace k={r.ratioMm} />
+            <span className="what">Steady: about {r.slope.toFixed(1)} mm per minute.</span>
+          </p>
+          <p className="note">
+            Late speed over early speed, minutes {M0} to {M1}. Ticks: ground covered in one early minute, then one late minute.
+            Across brain sizes: {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)}.
+          </p>
+        </div>
 
         <Tape r={r} jit={jit} box={tape} />
 
@@ -719,9 +726,9 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           <span className={goal < 0.5 ? "toggle down" : "toggle"} ref={toggle} />
         </div>
         <div className="beside">
-          <button type="button" className={goal < 0.5 ? "chip pull" : "chip"} onClick={flip}>{goal < 0.5 ? <>Pull the cord: <span>map onto the brain</span></> : "Let the cord go"}</button>
-          {pulled && wand.mode === "off" && <button type="button" className="chip turn" onClick={takeWand}>Your turn</button>}
           <a className="chip own" href="#trace">Trace your own aura</a>
+          <button type="button" className="chip pull" onClick={flip}>{goal < 0.5 ? <>Pull the cord: <span>map onto the brain</span></> : "Let the cord go"}</button>
+          {pulled && wand.mode === "off" && <button type="button" className="chip turn" onClick={takeWand}>Your turn</button>}
         </div>
       </div>
     </div>

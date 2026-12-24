@@ -107,7 +107,6 @@ export default function App() {
   return (
     <main>
       <section className="scene" aria-labelledby="hook-title">
-        <h1 id="hook-title" className="sr">The zigzag speeds up. The wave underneath does not.</h1>
         <Cloth r={r} jit={jit} fold={f} onFold={setF} reduced={reduced} />
         <aside className="urgent" aria-labelledby="urgent-title">
           <h2 id="urgent-title">Get urgent help now if</h2>
