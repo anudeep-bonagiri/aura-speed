@@ -1,52 +1,74 @@
 # Aura Speed
 
-For people who get migraine aura: see the slow wave that crosses the visual cortex during an aura.
+A migraine aura is often a zigzag that seems to speed up as it grows. This page shows the slower thing underneath it, and lets you measure your own.
 
-![The page with the cord pulled: Lashley's five timed edges on the flat map of the visual cortex, the headline "The wave underneath does not." and a big 2.7 mm per minute](docs/page.png)
-
-## What runs today
+![The page with the cord pulled: Lashley's five timed edges on the flat map of the visual cortex, the headline "The wave underneath does not." and a big 2.5 mm per minute](docs/page.png)
 
 Live at https://anudeepb.tech/hackathon/neuroquest
 
-**The replay.** Five timed drawings that Karl Lashley made of his own migraine aura in 1941, as redrawn in Dahlem and Hadjikhani 2009 (open access, CC BY). Each edge is mapped from the visual field onto a flat model of the primary visual cortex with `w = 17.3 * log(z / 0.75 + 1)`. The page then fits a straight line of cortical distance against time.
+It is one person and five drawings. It does not diagnose anything, and it stores nothing.
 
-Result of `npm run spike` on the digitised outlines:
+## What it does
 
-- In the visual field the edge moves 2.26 times as fast late on (minutes 9 to 15) as early on (minutes 5 to 9).
-- On the cortex that ratio is 1.02. A straight line fits with R² 0.982.
-- That pair comes from splitting the aura at the middle drawing. The other two splits give 1.44 and 0.62 (minute 7) and 1.36 and 0.65 (minute 11). Whichever drawing we split at, the edge speeds up in the visual field (1.36 to 2.26 times) and does not on the cortex (0.62 to 1.02). `npm test` checks all three.
-- The slope is 2.69 mm per minute on the reference map. Across the published spread of V1 size (area varies about 2.5 fold) that is 2.14 to 3.39 mm per minute.
-- Nudging every traced point by up to half a degree, 2000 times, leaves the slope between 2.64 and 2.76 mm per minute in 95 of every 100 runs.
-- Published values: about 3 mm per minute (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 mm per minute (Hansen et al. 2013).
+**The replay.** Karl Lashley was a psychologist who studied the brain. In 1941 he published timed drawings of his own aura. The page replays five of them, as redrawn in Dahlem and Hadjikhani 2009 [2]. Pull the cord and the visual field stretches onto a flat map of the primary visual cortex (V1), with `w = 17.3 * log(z / 0.75 + 1)`.
 
-The full recorded run is in docs/PROOF.md.
+**The tracing sheet.** Size the screen with a bank card, set how far away your eyes are, then look at a cross and draw the edge each time it moves. Every line is timed, turned into degrees, and put through the same map. You get a speed with its range on one page you can print for a doctor, or a reason why there is no speed to give. With no aura to draw, practice mode has you trace Lashley's five edges, with his minutes, in under a minute.
 
-**The tracing sheet.** Size the screen with a bank card, set how far away your eyes are, then look at a cross and draw the edge each time it moves. Every line is timed. The page turns the lines into degrees at the eye, puts them through the same map and gives a speed with its range, or says why it cannot. The result prints as one page for a doctor. With no aura to draw, practice mode has you trace Lashley's five edges instead. Practice keeps his minute stamps, so it takes under a minute.
+**Ten second thumb game.** Drag a target out from the cross and the same code measures your thumb next to Lashley's aura. It is labelled "Your thumb, not an aura".
 
-**Ten second thumb game.** Under the cloth: drag a white target out from the cross and the same code gives your thumb's late over early ratio next to Lashley's. It is labelled "your thumb, not an aura".
+## What I found
 
-## Where to look in the code
+`npm run spike` prints all of this, and `npm test` checks the page gives the same numbers.
 
-- [src/lib/aura.js](src/lib/aura.js): the map from the visual field to the cortex, the line fit and the jitter test
-- [src/Cloth.jsx](src/Cloth.jsx): the cloth that stretches from one to the other
-- [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
-- [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
-- [src/lib/trace.js](src/lib/trace.js): hand-drawn lines on glass to degrees at the eye
-- [src/Trace.jsx](src/Trace.jsx): the tracing sheet and its result
-- [src/lib/aura.test.js](src/lib/aura.test.js) and [src/lib/trace.test.js](src/lib/trace.test.js): the tests. One puts Lashley's edges on a screen in pixels and checks that his speed comes back
+| | Visual field | Cortex |
+|---|---|---|
+| Speed at each step | 0.65, 1.06, 1.18, 1.41 degrees per minute | 2.69, 3.08, 2.51, 2.04 mm per minute |
+| Late speed over early, split at minute 7 | 1.94 | 0.90 |
+| Split at minute 9 (the pair on the page) | 1.56 | 0.76 |
+| Split at minute 11 | 1.46 | 0.74 |
 
-## Not built yet
+What he saw got faster at every step. On the cortex the speed does not build up. A straight line there gives **2.49 mm per minute** (R² 0.992).
 
-- A second published aura series.
+The map squeezes late steps by itself, so I ran a control: a made-up edge that crosses the visual field at a steady speed. It comes out at 0.50 on the cortex, further from even than his 0.76.
+
+What moves the 2.49:
+
+| If | mm per minute |
+|---|---|
+| every point is off by up to 0.5 degrees, 2000 runs | 2.44 to 2.55 (95 of every 100) |
+| whole drawings are off by 0.5 degrees, all 243 combinations | 2.17 to 2.85 |
+| one drawing is left out | 2.39 to 2.79 |
+| the blind spot sat at 16 degrees [7], not the 10 the 2009 paper assumes | 2.53 |
+| his V1 was small or large (area varies about 2.5 fold [5]) | 1.98 to 3.13 |
+
+Published: about 3 mm per minute (Lashley [1], restated in [2]) and 2 to 3 (Hansen et al. [6]). The first comes from the same drawings, so it checks my method and is not new evidence.
+
+## A mistake I fixed
+
+The outlines overlap, and my first version followed the wrong line on two of them. "Minute 5" was the inner edge of the minute 7 outline, and "minute 9" was the inner edge of minute 11. I found it by drawing my points on the cortex panel the authors made themselves, where the outlines are easy to tell apart. The speed went from 2.69 to 2.49, and the jumpy steps I had put down to the drawings went away.
+
+![My points, in blue, on both panels of Figure 1 of Dahlem and Hadjikhani 2009. They lie on the outer edge of each of the five outlines](public/overlay.png)
+
+The points now land within 0.8 mm of the authors' lines. Reading the speed straight off their cortex panel gives 2.50.
 
 ## Limits
 
-- One person and five drawings. The steps between drawings are uneven (1.47 to 4.13 mm per minute between neighbours), so the line is a good fit, not a perfect one.
+- One person and five drawings. This does not show that every aura behaves this way. In one person's drawings of more than 1000 attacks, some began at the side and moved in [6].
+- The ratio is more fragile than the speed. With whole drawings off by 0.5 degrees, the minute 9 ratio on the cortex goes above 1 in 27 of 243 combinations, up to 1.26.
 - Only the part of each edge where all five outlines are clearly separate was measured (polar angles -58 to -22 degrees).
-- The map is a flat, average model of V1. The constants A = 17.3 and E2 = 0.75 are the ones used by Dahlem and Hadjikhani 2009, who attribute them to Horton and Hoyt 1991. I have not checked them against the 1991 paper.
-- The jitter test moves each point on its own. An error shared by a whole outline is not tested.
-- Nobody has used the tracing sheet during a real aura yet. The 1 degree allowance for an unsteady hand is a guess, and a phone held at 30 cm only reaches about 11 degrees to the side.
-- This is a teaching and self-measurement tool. It is not a diagnosis and it stores nothing.
+- The map is a flat, average model of V1. Its constants are the ones in [2]. That paper and Benson et al. [4] both credit them to Horton and Hoyt [3], which I have not read in full.
+- Nobody has used the tracing sheet during a real aura, and no doctor has reviewed the page. The 1 degree allowance for an unsteady hand is a guess, and a phone held at 30 cm only reaches about 11 degrees to the side.
+
+## Where to look in the code
+
+- [src/lib/aura.js](src/lib/aura.js): the map, the line fit, the checks and the control
+- [src/Cloth.jsx](src/Cloth.jsx): the cloth that stretches from what he saw to the cortex
+- [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
+- [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
+- [src/lib/trace.js](src/lib/trace.js) and [src/Trace.jsx](src/Trace.jsx): the tracing sheet and its result
+- [src/lib/aura.test.js](src/lib/aura.test.js) and [src/lib/trace.test.js](src/lib/trace.test.js): the tests. One puts Lashley's edges on a screen in pixels and checks that his speed comes back
+
+The recorded runs are in [docs/PROOF.md](docs/PROOF.md).
 
 ## Run it
 
@@ -57,24 +79,27 @@ npm test         # core maths tests
 npm run spike    # the proof script (Python 3, standard library only)
 ```
 
-To redo the digitising: download Figure 1 from the PLoS ONE paper, then
+To redo the measuring: download Figure 1 from the PLoS ONE paper, then
 
 ```
 python3 -m venv .venv && .venv/bin/pip install numpy pillow scipy
 .venv/bin/python spike/digitise.py path/to/figure.png
 ```
 
-## Sources
+## References
 
-- Lashley KS (1941). Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46: 331-339.
-- Dahlem MA, Hadjikhani N (2009). Migraine aura: retracting particle-like waves in weakly susceptible cortex. PLoS ONE 4(4): e5007. https://doi.org/10.1371/journal.pone.0005007
-- Horton JC, Hoyt WF (1991). The representation of the visual field in human striate cortex. Arch Ophthalmol 109: 816-824. https://doi.org/10.1001/archopht.1991.01080060080030
-- Dougherty RF et al. (2003). Visual field representations and locations of visual areas V1/2/3 in human visual cortex. J Vis 3(10): 586-598. https://doi.org/10.1167/3.10.1
-- Hansen JM et al. (2013). Distinctive anatomical and physiological features of migraine aura revealed by 18 years of recording. Brain 136: 3589-3595. https://doi.org/10.1093/brain/awt309
-- Data: the five outlines were measured from Figure 1(a) of Dahlem and Hadjikhani 2009 (CC BY).
-- Urgent signs on the page: Cleveland Clinic, hemiplegic migraine, https://my.clevelandclinic.org/health/diseases/hemiplegic-migraine and Medical News Today, when a migraine is an emergency, https://www.medicalnewstoday.com/articles/when-is-a-migraine-a-emergency
-- Fonts: Jost and Atkinson Hyperlegible Next, from Fontsource (SIL Open Font License).
+1. Lashley KS (1941). Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46(2): 331-339. https://doi.org/10.1001/archneurpsyc.1941.02280200137007
+2. Dahlem MA, Hadjikhani N (2009). Migraine aura: retracting particle-like waves in weakly susceptible cortex. PLoS ONE 4(4): e5007. https://doi.org/10.1371/journal.pone.0005007 (CC BY. Source of the outlines, the figure, the map and its constants)
+3. Horton JC, Hoyt WF (1991). The representation of the visual field in human striate cortex. Arch Ophthalmol 109(6): 816-824. https://doi.org/10.1001/archopht.1991.01080060080030
+4. Benson NC, Kupers ER, Barbot A, Carrasco M, Winawer J (2021). Cortical magnification in human visual cortex parallels task performance around the visual field. eLife 10: e67685. https://doi.org/10.7554/eLife.67685
+5. Dougherty RF et al. (2003). Visual field representations and locations of visual areas V1/2/3 in human visual cortex. J Vis 3(10): 586-598. https://doi.org/10.1167/3.10.1
+6. Hansen JM, Baca SM, VanValkenburgh P, Charles A (2013). Distinctive anatomical and physiological features of migraine aura revealed by 18 years of recording. Brain 136(12): 3589-3595. https://doi.org/10.1093/brain/awt309
+7. Ling X, Silson EH, McIntosh RD (2021). Did you see it? A Python tool for psychophysical assessment of the human blind spot. PLoS ONE 16(11): e0254195. https://doi.org/10.1371/journal.pone.0254195
+8. The Migraine Trust. Migraine with aura. https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/
+9. Urgent signs: [NHS, migraine](https://www.nhs.uk/conditions/migraine/), [NHS, stroke](https://www.nhs.uk/conditions/stroke/symptoms/), [National Eye Institute, retinal detachment](https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment), [The Migraine Trust, migraine and stroke](https://migrainetrust.org/understand-migraine/migraine-and-stroke/)
+
+Fonts: Jost and Atkinson Hyperlegible Next, from Fontsource (SIL Open Font License).
 
 ## How it was built
 
-Built by one student with Claude (Anthropic) as a coding and writing assistant. The tests, the proof script and the sources above are there so the numbers can be checked without trusting either.
+By one student, with Claude Code as an AI coding and writing assistant. The tests, the proof script and the references are there so the numbers can be checked without trusting either.
