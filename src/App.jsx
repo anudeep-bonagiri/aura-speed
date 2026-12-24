@@ -9,9 +9,11 @@ const f1 = (n) => n.toFixed(1);
 const f2 = (n) => n.toFixed(2);
 const media = (q) => typeof window !== "undefined" && window.matchMedia(q).matches;
 
-function FoldControl({ id, f, setF, go, reduced, status, children }) {
+function FoldControl({ id, f, setF, go, reduced, children }) {
+  const cortex = f >= 0.5;
   return (
     <div className={children ? "fold with-play" : "fold"}>
+      <label className="fold-label" htmlFor={id}>Unfold: eye to brain</label>
       <input
         id={id}
         type="range"
@@ -20,14 +22,12 @@ function FoldControl({ id, f, setF, go, reduced, status, children }) {
         step={reduced ? 1 : 0.01}
         value={f}
         onChange={(e) => setF(Number(e.target.value))}
-        aria-label="Fold handle: unfold the chart from the visual field onto the visual cortex"
         aria-valuetext={f === 0 ? "visual field" : f === 1 ? "visual cortex" : `${Math.round(f * 100)} percent unfolded`}
       />
       {children}
       <div className="ends">
-        <button type="button" className="end" onClick={() => go(0)} aria-pressed={f === 0}>visual field</button>
-        {status && <span className="status" role="status">{status}</span>}
-        <button type="button" className="end" onClick={() => go(1)} aria-pressed={f === 1}>visual cortex</button>
+        <button type="button" className={cortex ? "end" : "end on"} onClick={() => go(0)} aria-pressed={f === 0}>eye: visual field</button>
+        <button type="button" className={cortex ? "end on" : "end"} onClick={() => go(1)} aria-pressed={f === 1}>brain: visual cortex</button>
       </div>
     </div>
   );
@@ -48,7 +48,7 @@ function StepBars({ r, f }) {
   const Y = (v) => 150 - v * 62;
   const label = `Speed between neighbouring drawings. Visual field: ${sd.map(f2).join(", ")} degrees per minute. Cortex: ${sm.map(f2).join(", ")} mm per minute, fitted line ${f2(r.slope)}.`;
   return (
-    <svg viewBox="0 0 400 180" role="img" aria-label={label}>
+    <svg viewBox="0 26 400 154" role="img" aria-label={label}>
       {h.map((v, i) => (
         <g key={t[i]}>
           <rect className="bar" x={X(t[i]) + 1} y={Y(v)} width={X(t[i + 1]) - X(t[i]) - 2} height={150 - Y(v)} />
@@ -60,7 +60,7 @@ function StepBars({ r, f }) {
       <path className="scale" d="M 24 150 H 376" />
       {t.map((m) => <text key={m} className="deg" x={X(m)} y="165" textAnchor="middle">{m}</text>)}
       <text className="deg" x="376" y="178" textAnchor="end">minutes</text>
-      <text className="deg" x="24" y="12">{cortex ? "mm per minute, on the cortex" : "degrees per minute, in the visual field"}</text>
+      <text className="deg" x="24" y="40">{cortex ? "mm per minute, on the cortex" : "degrees per minute, in the visual field"}</text>
     </svg>
   );
 }
@@ -172,6 +172,7 @@ export default function App() {
       <p className="mast"><span className="name">Aura Speed</span><span>A teaching tool, not a diagnosis</span></p>
 
       <section className="first" aria-labelledby="hook-title">
+        <h1 id="hook-title">In Lashley's aura, the zigzag speeds up. The wave underneath does not.</h1>
         <figure className="sheet">
           <div className="panels">
             <div className="panel fixed">
@@ -181,34 +182,32 @@ export default function App() {
               <Chart f={f} shown={shown} r={r} titleId="cx-title" title={foldTitle} onFold={setF} reduced={reduced} />
             </div>
           </div>
-          <FoldControl id="fold" f={f} setF={setF} go={go} reduced={reduced} status={`minute ${lashley.fronts[shown - 1].minute}, ${shown} of ${n}`}>
-            <button type="button" className="play" onClick={play} disabled={playing}>{playing ? "Playing" : "Play"}</button>
+          <div className="strip">
+            <p className={f < 0.5 ? "cell on" : "cell"}>
+              <span className="lab">In the eye</span> <span className="x">{f2(r.ratioDeg)}×</span>
+              <span className="what">late speed compared to early speed. It speeds up.</span>
+            </p>
+            <p className={f < 0.5 ? "cell" : "cell on"}>
+              <span className="lab">On the cortex</span> <span className="x">{f2(r.ratioMm)}×</span>
+              <span className="what">late speed compared to early speed. Steady.</span>
+            </p>
+          </div>
+          <FoldControl id="fold" f={f} setF={setF} go={go} reduced={reduced}>
+            <button type="button" className="play" onClick={play} disabled={playing}>{playing ? "Playing" : "Replay the minutes"}</button>
           </FoldControl>
+          <span className="sr" role="status">{`minute ${lashley.fronts[shown - 1].minute}, edge ${shown} of ${n}`}</span>
           <figcaption>
             <b>Fig. 1.</b> Karl Lashley's aura, 1941, after Dahlem and Hadjikhani 2009.
-            Drag the <b>fold handle</b> and watch the gaps.
+            Drag <b>Unfold</b> and watch the gaps between the edges.
           </figcaption>
         </figure>
 
         <div className="copy">
-          <h1 id="hook-title">The zigzag speeds up. The wave underneath does not.</h1>
           <p className="hook">
             Karl Lashley timed his own migraine aura in 1941. Unfold his drawing onto a map of the visual cortex
             and the speed-up goes away: about {f1(r.slope)} mm per minute, or {f1(r.v1Band[0])} to {f1(r.v1Band[1])} depending
             on how big your V1 is.
           </p>
-
-          <div className="readout" aria-live="polite">
-            <div className="measure">
-              <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute</p>
-              <SpeedScale r={r} jit={jit} />
-            </div>
-            <ul className="key">
-              <li><span className="sw band" /> Across brain (V1) sizes: {f2(r.v1Band[0])} to {f2(r.v1Band[1])}</li>
-              <li><span className="sw jit" /> Traced points off by up to half a degree: {f2(jit.low)} to {f2(jit.high)}</li>
-              <li><span className="sw pub" /> Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
-            </ul>
-          </div>
 
           <aside className="urgent" aria-labelledby="urgent-title">
             <h2 id="urgent-title">Get urgent help now if</h2>
@@ -220,6 +219,18 @@ export default function App() {
             </ul>
             <p>This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
           </aside>
+
+          <div className="readout" aria-live="polite">
+            <div className="measure">
+              <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">one aura, five timed edges</span></p>
+              <SpeedScale r={r} jit={jit} />
+            </div>
+            <ul className="key">
+              <li><span className="sw band" /> Across brain (V1) sizes: {f1(r.v1Band[0])} to {f1(r.v1Band[1])}</li>
+              <li><span className="sw jit" /> Traced points off by up to half a degree: {f1(jit.low)} to {f1(jit.high)}</li>
+              <li><span className="sw pub" /> Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
+            </ul>
+          </div>
         </div>
       </section>
 

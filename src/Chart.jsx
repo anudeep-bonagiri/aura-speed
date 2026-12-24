@@ -4,15 +4,17 @@ import { toCortex } from "./lib/aura.js";
 
 // One sheet, two coordinate sets. Every point is drawn at a straight blend between
 // its place in the visual field (f = 0) and its place on the flat V1 map (f = 1).
-// The sheet is 400 by 400: the chart takes the top 352, the ruler the strip below.
-const CHART_H = 352;
-const FIELD = { x: 30, y: 100, k: 17.3 }; // px per degree. Cropped to the part Lashley drew in.
-const CORTEX = { x: 28, y: 176, k: 6.4 }; // px per mm. The whole half map out to 20 degrees.
+// The sheet is 400 by 400: the chart takes the top 344, the ruler the strip below.
+const CHART_H = 344;
+const FIELD = { x: 30, y: 90, k: 17.3 }; // px per degree. Cropped to the part Lashley drew in.
+const CORTEX = { x: 28, y: 172, k: 6.4 }; // px per mm. The whole half map out to 20 degrees.
 const MAX_ECC = 20;
 const MAJOR_RINGS = [1, 5, 10, 15, 20];
 const RINGS = Array.from({ length: MAX_ECC }, (_, i) => i + 1);
 const SPOKES = Array.from({ length: 13 }, (_, i) => -90 + i * 15);
-const RULER = { x0: 14, x1: 262, y: 379 };
+const RULER = { x0: 14, x1: 262, y: 374 };
+// Which traced point carries each minute number. Staggered so the 7 and the 9 do not touch.
+const LABEL_AT = [2, 6, 0, 2, 2];
 
 function place(ecc, az, f) {
   const a = (az * Math.PI) / 180;
@@ -41,8 +43,6 @@ export default function Chart({ f, shown, r, titleId, title, onFold, reduced }) 
   const nd = norm(r.deg);
   const nm = norm(r.mm);
   const pos = nd.map((v, i) => v + (nm[i] - v) * f);
-  const mid = Math.floor(t.length / 2);
-  const ratio = (pos[last] - pos[mid]) / (t[last] - t[mid]) / ((pos[mid] - pos[0]) / (t[mid] - t[0]));
   const rx = (v) => RULER.x0 + v * (RULER.x1 - RULER.x0);
 
   const down = (e) => {
@@ -87,14 +87,17 @@ export default function Chart({ f, shown, r, titleId, title, onFold, reduced }) 
         {MAJOR_RINGS.map((e) => {
           const p = place(e, 0, f);
           const tight = p[0] > 368;
-          return <text key={e} className="deg" x={tight ? p[0] - 3 : p[0] + 3} y={tight ? p[1] + 14 : p[1] - 4} textAnchor={tight ? "end" : "start"}>{e}°</text>;
+          // On the cortex the 15 degree ring sits too close to the 20 degree edge to carry a label.
+          const fade = e === 15 ? Math.max(0, 1 - 2 * f) : 1;
+          return <text key={e} className="deg" opacity={fade} x={tight ? Math.min(p[0] - 3, 394) : p[0] + 4} y={tight ? p[1] + 19 : p[1] - 5} textAnchor={tight ? "end" : "start"}>{e}°</text>;
         })}
         <path className="fix" d={`M ${fix[0] - 6} ${fix[1]} h 12 M ${fix[0]} ${fix[1] - 6} v 12`} />
         {fronts.slice(0, shown).map((fr, i) => {
           const pts = fr.points.map((p) => place(p.ecc_deg, p.az_deg, f));
           // The minute sits inside the crescent: between this edge and the one before it.
-          const here = fr.points[2];
-          const before = i === 0 ? here.ecc_deg * 0.5 : fronts[i - 1].points[2].ecc_deg;
+          const at = LABEL_AT[i] ?? 2;
+          const here = fr.points[at];
+          const before = i === 0 ? here.ecc_deg * 0.5 : fronts[i - 1].points[at].ecc_deg;
           const lab = place((here.ecc_deg + before) / 2, here.az_deg, f);
           return (
             <g key={fr.minute}>
@@ -103,11 +106,11 @@ export default function Chart({ f, shown, r, titleId, title, onFold, reduced }) 
             </g>
           );
         })}
-        <text className="where" x="392" y="20" textAnchor="end" opacity={Math.max(0, 1 - 2 * f)}>Visual field, right half</text>
-        <text className="where" x="392" y="20" textAnchor="end" opacity={Math.max(0, 2 * f - 1)}>Visual cortex, flat V1 map</text>
+        <text className="where" x="392" y="22" textAnchor="end" opacity={Math.max(0, 1 - 2 * f)}>Visual field, right half</text>
+        <text className="where" x="392" y="22" textAnchor="end" opacity={Math.max(0, 2 * f - 1)}>Visual cortex, flat V1 map</text>
         <g opacity={f}>
-          <path className="scale" d={`M 14 340 v -5 h ${10 * CORTEX.k} v 5`} />
-          <text className="deg" x={14 + 5 * CORTEX.k} y="330" textAnchor="middle">10 mm</text>
+          <path className="scale" d={`M 14 334 v -5 h ${10 * CORTEX.k} v 5`} />
+          <text className="deg" x={14 + 5 * CORTEX.k} y="323" textAnchor="middle">10 mm</text>
         </g>
       </g>
 
@@ -124,9 +127,9 @@ export default function Chart({ f, shown, r, titleId, title, onFold, reduced }) 
           )}
         </g>
       ))}
-      <text className="deg" x={RULER.x0} y="397">lower ticks: a steady pace</text>
-      <text className="ratio" x="392" y="382" textAnchor="end">{ratio.toFixed(2)}</text>
-      <text className="deg" x="392" y="397" textAnchor="end">late ÷ early speed</text>
+      <text className="deg" x={RULER.x0} y="396">lower ticks: a steady pace</text>
+      <text className="now" x="392" y="372" textAnchor="end">minute {fronts[shown - 1].minute}</text>
+      <text className="deg" x="392" y="396" textAnchor="end">edge {shown} of {fronts.length}</text>
     </svg>
   );
 }
