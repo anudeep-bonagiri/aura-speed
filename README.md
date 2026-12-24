@@ -2,13 +2,15 @@
 
 For people who get migraine aura: see the slow wave that crosses the visual cortex during an aura.
 
+![The page: Lashley's five outlines in the visual field and on the flat map of the visual cortex](docs/page.png)
+
 ## What runs today
 
 One screen. It replays five timed drawings that Karl Lashley made of his own migraine aura in 1941, as redrawn in Dahlem and Hadjikhani 2009 (open access, CC BY). Each edge is mapped from the visual field onto a flat model of the primary visual cortex with `w = 17.3 * log(z / 0.75 + 1)`. The page then fits a straight line of cortical distance against time.
 
 Result of `npm run spike` on the digitised outlines:
 
-- In the visual field the edge moves 2.26 times faster late on (minutes 9 to 15) than early on (minutes 5 to 9).
+- In the visual field the edge moves 2.26 times as fast late on (minutes 9 to 15) as early on (minutes 5 to 9).
 - On the cortex that ratio is 1.02. A straight line fits with R² 0.982.
 - The slope is 2.69 mm per minute on the reference map. Across the published spread of V1 size (area varies about 2.5 fold) that is 2.14 to 3.39 mm per minute.
 - Nudging every traced point by up to half a degree, 2000 times, moves the slope between 2.64 and 2.76 mm per minute.
@@ -16,9 +18,17 @@ Result of `npm run spike` on the digitised outlines:
 
 The full recorded run is in docs/PROOF.md.
 
+## Where to look in the code
+
+- [src/lib/aura.js](src/lib/aura.js): the map from the visual field to the cortex, the line fit and the jitter test
+- [src/Chart.jsx](src/Chart.jsx): the chart that unfolds from one to the other
+- [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
+- [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
+- [src/lib/aura.test.js](src/lib/aura.test.js): the tests
+
 ## Not built yet
 
-- Tracing your own aura. The page says so.
+- Tracing your own aura.
 - A second published aura series.
 - The one-page summary for a doctor.
 

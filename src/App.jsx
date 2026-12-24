@@ -48,7 +48,7 @@ function StepBars({ r, f }) {
   const Y = (v) => 150 - v * 62;
   const label = `Speed between neighbouring drawings. Visual field: ${sd.map(f2).join(", ")} degrees per minute. Cortex: ${sm.map(f2).join(", ")} mm per minute, fitted line ${f2(r.slope)}.`;
   return (
-    <svg viewBox="0 26 400 154" role="img" aria-label={label}>
+    <svg viewBox="0 26 440 154" role="img" aria-label={label}>
       {h.map((v, i) => (
         <g key={t[i]}>
           <rect className="bar" x={X(t[i]) + 1} y={Y(v)} width={X(t[i + 1]) - X(t[i]) - 2} height={150 - Y(v)} />
@@ -56,7 +56,7 @@ function StepBars({ r, f }) {
         </g>
       ))}
       <path className="fit" d={`M 24 ${Y(fit)} H 376`} />
-      <text className="deg" x="396" y={Y(fit) - 5} textAnchor="end">fit {f2(cortex ? r.slope : fitDeg)}</text>
+      <text className="deg" x="381" y={Y(fit) + 4}>fit {f2(cortex ? r.slope : fitDeg)}</text>
       <path className="scale" d="M 24 150 H 376" />
       {t.map((m) => <text key={m} className="deg" x={X(m)} y="165" textAnchor="middle">{m}</text>)}
       <text className="deg" x="376" y="178" textAnchor="end">minutes</text>
@@ -257,7 +257,7 @@ export default function App() {
             <Plot r={r} shown={shown} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The gaps grow." />
             <figcaption>
               <b>Fig. 3.</b> What he saw: degrees from where he was looking.{" "}
-              <span className="note">The edge covers {f2(r.ratioDeg)} times more ground per minute late on than early on.</span>
+              <span className="note">Late on, the edge covers {f2(r.ratioDeg)} times as much ground per minute as early on.</span>
             </figcaption>
           </figure>
           <figure>
@@ -313,15 +313,6 @@ export default function App() {
           <li>Only the part of each edge where all five drawings are clearly separate was measured ({az0}° to {az1}° polar angle).</li>
           <li>The half-degree test nudges each point on its own. An error shared by a whole drawing would move the answer more.</li>
         </ul>
-      </section>
-
-      <section className="below" aria-labelledby="trace-title">
-        <h2 id="trace-title">Trace your own aura</h2>
-        <svg className="tangent" viewBox="0 0 400 150" role="img" aria-label="An empty tracing screen: a dark sheet with one fixation cross.">
-          <rect className="felt" width="400" height="150" />
-          <path className="felt-fix" d="M 192 75 h 16 M 200 67 v 16" />
-        </svg>
-        <p>Not built yet. Nothing on this page records or stores anything.</p>
       </section>
 
       <footer className="below">
