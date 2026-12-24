@@ -5,6 +5,8 @@ Newest last. Each entry is a real run of the sponsor's tech in this project.
 - `hack prove --saw "what you saw"` records a run only a person can do: a camera on your face, a phone, a device.
 
 ## 2026-12-23 21:51 PASS command: `python3 spike/spike.py`
+**Superseded.** This run used two edges read from the wrong outline: "minute 5" was the inner edge of the minute 7 outline and "minute 9" was the inner edge of minute 11. The later run has the right ones. How it was found is in the README under "A mistake I fixed".
+
 Commit: no commit yet
 Exit 0 in 0 s
 ```

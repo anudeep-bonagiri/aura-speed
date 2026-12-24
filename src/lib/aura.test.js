@@ -49,30 +49,36 @@ describe("Lashley 1941 outlines", () => {
     for (const f of lashley.fronts) expect(f.points.length).toBe(n);
   });
   it("gives the same numbers as the Python spike", () => {
-    expect(r.slope).toBeCloseTo(2.69, 2);
-    expect(r.r2).toBeCloseTo(0.982, 3);
-    expect(r.ratioDeg).toBeCloseTo(2.26, 2);
-    expect(r.ratioMm).toBeCloseTo(1.02, 2);
-    expect(r.v1Band[0]).toBeCloseTo(2.14, 2);
-    expect(r.v1Band[1]).toBeCloseTo(3.39, 2);
+    expect(r.slope).toBeCloseTo(2.49, 2);
+    expect(r.r2).toBeCloseTo(0.992, 3);
+    expect(r.ratioDeg).toBeCloseTo(1.56, 2);
+    expect(r.ratioMm).toBeCloseTo(0.76, 2);
+    expect(r.v1Band[0]).toBeCloseTo(1.98, 2);
+    expect(r.v1Band[1]).toBeCloseTo(3.13, 2);
   });
-  it("has uneven neighbour steps on the cortex, as the page draws them", () => {
-    const s = steps(r.t, r.mm);
-    [3.89, 1.47, 4.13, 2.04].forEach((v, i) => expect(s[i]).toBeCloseTo(v, 2));
+  it("reads the outer edge of each outline, not the inner edge of the next one", () => {
+    // Where the outer edges sit on the authors' own cortex panel, Figure 1(b), along the line 40 degrees down, in mm on
+    // its axis. The inner edges of the minute 7 and 11 outlines, easy to mistake for 5 and 9, sit at 24.3 and 34.5.
+    const j = lashley.fronts[0].points.findIndex((p) => p.az_deg === -40);
+    const x = lashley.fronts.map((f) => toCortex(f.points[j].ecc_deg, -40).x);
+    [26.8, 32.1, 38.5, 43.4, 51.4].forEach((v, i) => expect(Math.abs(x[i] - v)).toBeLessThan(1));
   });
-  it("speeds up in the visual field but not on the cortex", () => {
-    expect(r.ratioDeg).toBeGreaterThan(2);
-    expect(Math.abs(r.ratioMm - 1)).toBeLessThan(0.2);
+  it("gets faster at every step in the visual field, and does not on the cortex", () => {
+    const d = steps(r.t, r.deg), s = steps(r.t, r.mm);
+    [0.65, 1.06, 1.18, 1.41].forEach((v, i) => expect(d[i]).toBeCloseTo(v, 2));
+    [2.69, 3.08, 2.51, 2.04].forEach((v, i) => expect(s[i]).toBeCloseTo(v, 2));
+    for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThan(d[i - 1]);
+    expect(s.at(-1)).toBeLessThan(s[0]);
   });
   it("speeds up in the visual field and not on the cortex wherever the aura is split", () => {
     expect(r.splits.map((s) => s.minute)).toEqual([7, 9, 11]);
-    [[1.44, 0.62], [2.26, 1.02], [1.36, 0.65]].forEach(([deg, mm], i) => {
+    [[1.94, 0.9], [1.56, 0.76], [1.46, 0.74]].forEach(([deg, mm], i) => {
       expect(r.splits[i].deg).toBeCloseTo(deg, 2);
       expect(r.splits[i].mm).toBeCloseTo(mm, 2);
     });
     for (const s of r.splits) {
-      expect(s.deg).toBeGreaterThan(1.3);
-      expect(s.mm).toBeLessThan(1.05);
+      expect(s.deg).toBeGreaterThan(1.4);
+      expect(s.mm).toBeLessThan(1);
     }
   });
   it("moves less under tracing jitter than across V1 sizes", () => {
@@ -86,21 +92,25 @@ describe("Lashley 1941 outlines", () => {
   });
   it("gives the page's jitter range: the middle 95 percent of 2000 runs", () => {
     const j = jitterTest(lashley.fronts, 0.5, 2000);
-    expect(j.low).toBeCloseTo(2.64, 2);
-    expect(j.high).toBeCloseTo(2.76, 2);
+    expect(j.low).toBeCloseTo(2.44, 2);
+    expect(j.high).toBeCloseTo(2.55, 2);
   });
   it("holds up when a whole drawing is off, one is left out, or the degree scale is wrong", () => {
     const whole = wholeDrawingTest(lashley.fronts, 0.5);
-    expect(whole.low).toBeCloseTo(2.34, 2);
-    expect(whole.high).toBeCloseTo(3.08, 2);
+    expect(whole.low).toBeCloseTo(2.17, 2);
+    expect(whole.high).toBeCloseTo(2.85, 2);
+    expect(whole.ratioDegMin).toBeCloseTo(1.06, 2);
+    expect(whole.ratioMmMax).toBeCloseTo(1.26, 2);
+    expect([whole.over, whole.runs]).toEqual([27, 243]);
     const out = leaveOneOut(lashley.fronts);
-    expect(out.low).toBeCloseTo(2.52, 2);
-    expect(out.high).toBeCloseTo(2.99, 2);
-    expect(analyse(rescaled(lashley.fronts)).slope).toBeCloseTo(2.74, 2);
+    expect(out.low).toBeCloseTo(2.39, 2);
+    expect(out.high).toBeCloseTo(2.79, 2);
+    expect(analyse(rescaled(lashley.fronts)).slope).toBeCloseTo(2.53, 2);
   });
-  it("is not what the map does to any edge: a steady one gives 0.46 on the cortex", () => {
+  it("is not what the map does to any edge: a steady one gives 0.50 on the cortex", () => {
     const c = steadyControl(lashley.fronts);
     expect(c.ratioDeg).toBeCloseTo(1, 9);
-    expect(c.ratioMm).toBeCloseTo(0.46, 2);
+    expect(c.ratioMm).toBeCloseTo(0.5, 2);
+    c.splits.forEach((s, i) => expect(r.splits[i].mm).toBeGreaterThan(s.mm));
   });
 });

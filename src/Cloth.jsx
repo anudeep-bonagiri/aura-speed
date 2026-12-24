@@ -314,7 +314,12 @@ export function Tape({ r, jit }) {
   const st = steps(r.t, r.mm);
   const marks = [];
   for (let i = 10; i <= 44; i++) marks.push(i / 10);
-  const lab = [...st].sort((a, b) => a - b).map((v, i, all) => ({ v, x: X(v) + (all[i + 1] - v < 0.3 ? -3 : i > 0 && v - all[i - 1] < 0.3 ? 3 : 0) }));
+  // Close steps would print over each other, so each label is pushed clear of the one before it, half each way.
+  const lab = [...st].sort((a, b) => a - b).map((v) => ({ v, x: X(v) }));
+  for (let i = 1; i < lab.length; i++) {
+    const over = 31 - (lab[i].x - lab[i - 1].x);
+    if (over > 0) { lab[i - 1].x -= over / 2; lab[i].x += over / 2; }
+  }
   return (
     <svg className="tape" viewBox="0 0 360 133" role="img"
       aria-label={`Tape from 1 to 4 mm per minute. Fitted speed ${f2(r.slope)}. Across V1 sizes ${f2(r.v1Band[0])} to ${f2(r.v1Band[1])}. Tracing jitter ${f2(jit.low)} to ${f2(jit.high)}. The four steps between drawings: ${st.map(f2).join(", ")}. Published: 2 to 3, Hansen 2013, and about 3, Dahlem 2009.`}>
@@ -684,7 +689,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
                   <p>
                     <b>Your thumb, not an aura.</b> Late speed over early: {f2(wand.eye)}× as you see it, {f2(wand.cortex)}× on the cortex.
                     Lashley's aura: {f2(r.ratioDeg)}× and {f2(r.ratioMm)}×.{" "}
-                    {wand.cortex < 0.8 ? "A steady thumb bunches up on the cortex. To match the aura, speed up as you go." : wand.cortex > 1.25 ? "Your thumb sped up more than his aura did." : "On the cortex your thumb kept an even pace, as his aura did."}
+                    {wand.cortex < r.ratioMm - 0.15 ? "On the cortex a steady thumb slows down a lot. To match the aura, speed up as you go." : wand.cortex > 1.1 ? "Your thumb sped up even on the cortex. His aura did not." : "Close to the pace of his aura."}
                   </p>
                 )}
               </div>

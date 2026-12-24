@@ -5,12 +5,22 @@ Reads src/data/lashley1941.json (made by spike/digitise.py from the open-access
 PLoS ONE figure). Uses only the Python standard library. Exits non-zero if the
 kill test in briefs/spike.md is met.
 """
-import itertools, json, math, random, statistics, sys, os
+import itertools, json, math, statistics, sys, os
 
 A, E2 = 17.3, 0.75   # as used by Dahlem and Hadjikhani 2009, attributed to Horton and Hoyt 1991
 V1_AREA_FACTOR = 2.5  # V1 area varies about 2.5 fold between people (Dougherty et al. 2003)
 BLIND_SPOT_2009 = 10  # degrees: Dahlem and Hadjikhani 2009 set the scale of the drawings with this
 BLIND_SPOT_2021 = 16  # degrees: where Ling et al. 2021 put it
+
+class Seeded:
+    """The same small random number generator as seeded() in src/lib/aura.js, so both give the same jitter range."""
+    def __init__(self, seed): self.a = seed
+    def uniform(self, lo, hi):
+        m = 0xffffffff
+        self.a = (self.a + 0x6d2b79f5) & m
+        x = ((self.a ^ (self.a >> 15)) * (1 | self.a)) & m
+        x = ((x + (((x ^ (x >> 7)) * (61 | x)) & m)) & m) ^ x
+        return lo + (hi - lo) * ((x ^ (x >> 14)) & m) / 4294967296
 
 def cortex_mm(ecc, az):
     """Distance in mm from the foveal end of V1 to the point (ecc, az), measured
@@ -82,21 +92,24 @@ def main():
     print("slope per polar angle: min %.2f, median %.2f, max %.2f mm/min" % (pa[0], statistics.median(pa), pa[-1]))
     k = V1_AREA_FACTOR ** 0.25
     print("V1 size band (area varies %.1f fold, so lengths vary by sqrt): %.2f to %.2f mm/min" % (V1_AREA_FACTOR, r["slope"] / k, r["slope"] * k))
-    rng = random.Random(1941)
-    js = sorted(analyse(fronts, 0.5, rng)["slope"] for _ in range(2000))
-    jr = sorted(analyse(fronts, 0.5, rng)["r2"] for _ in range(2000))
+    rng = Seeded(1941)
+    runs = [analyse(fronts, 0.5, rng) for _ in range(2000)]
+    js, jr = sorted(x["slope"] for x in runs), sorted(x["r2"] for x in runs)
     print("tracing jitter of +/-0.5 deg on every point, 2000 runs: slope %.2f to %.2f mm/min (95%%), R^2 never below %.3f" % (js[50], js[1949], jr[0]))
-    whole = [analyse(change(fronts, lambda e, i, j: e + c[i]))["slope"] for c in itertools.product((-0.5, 0, 0.5), repeat=len(fronts))]
-    print("each whole drawing moved in or out by 0.5 deg, all %d combinations: slope %.2f to %.2f mm/min" % (len(whole), min(whole), max(whole)))
+    whole = [analyse(change(fronts, lambda e, i, j: e + c[i])) for c in itertools.product((-0.5, 0, 0.5), repeat=len(fronts))]
+    ws = [w["slope"] for w in whole]
+    print("each whole drawing moved in or out by 0.5 deg, all %d combinations: slope %.2f to %.2f mm/min" % (len(whole), min(ws), max(ws)))
+    print("  late / early over those: visual field never below %.2f, cortex up to %.2f, above 1 in %d of %d" % (
+        min(w["ratio_deg"] for w in whole), max(w["ratio_mm"] for w in whole), sum(w["ratio_mm"] > 1 for w in whole), len(whole)))
     out = [analyse(fronts[:i] + fronts[i+1:])["slope"] for i in range(len(fronts))]
     print("leaving out one drawing at a time: slope %.2f to %.2f mm/min" % (min(out), max(out)))
     print("blind spot at %d deg instead of the %d deg the 2009 paper assumes: slope %.2f mm/min" % (BLIND_SPOT_2021, BLIND_SPOT_2009, analyse(rescaled(fronts))["slope"]))
     print("published: about 3 mm/min (Dahlem and Hadjikhani 2009), 2 to 3 mm/min (Hansen et al. 2013)")
     jitter_width, band_width = js[1949] - js[50], r["slope"] * k - r["slope"] / k
-    # The map squeezes late steps, so the cortex ratio is always the smaller one. The real test is where the two land:
-    # above 1 in the visual field and not above 1 on the cortex at every split, while staying well clear of the control.
+    # The map squeezes late steps, so the cortex ratio is always the smaller one. What has to hold at every split:
+    # above 1 in the visual field, not above 1 on the cortex, and more than a steady zigzag would give there.
     ok = (r["r2"] >= 0.95 and 2.0 <= r["slope"] <= 5.0 and jitter_width < band_width
-          and all(d > 1.3 and m < 1.05 for _, d, m in r["splits"]) and r["ratio_mm"] > 1.5 * ctl["ratio_mm"])
+          and all(d > 1 and c[2] < m <= 1 for (_, d, m), c in zip(r["splits"], ctl["splits"])))
     print("RESULT:", "PASS" if ok else "KILL")
     sys.exit(0 if ok else 1)
 

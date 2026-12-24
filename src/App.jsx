@@ -141,7 +141,7 @@ export default function App() {
             <StepBars r={r} f={f} />
             <FoldControl id="fold-steps" f={f} setF={setF} reduced={reduced} />
             <figcaption>
-              <b>Fig. 1.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the pull.
+              <b>Fig. 1.</b> Speed between neighbouring drawings. Slide to the cortex: the steps stop growing.
             </figcaption>
           </figure>
 
@@ -167,9 +167,9 @@ export default function App() {
               </tbody>
             </table>
             <p>
-              Above 1 means it sped up. In the visual field his edge always did. On the cortex it reached 1.02 at most, and at two of the three splits it slowed.
-              The map squeezes late steps by itself, so a smaller number on the cortex proves little. The control is a made-up edge that crosses
-              the visual field at a steady speed: the map turns it into {f2(checks.steady.ratioMm)} at minute 9. His edge gives {f2(r.ratioMm)}.
+              Above 1 means it sped up. In the visual field his zigzag did, wherever I split it. On the cortex it did not. It slowed a little.
+              The map squeezes late steps by itself, so a smaller number on the cortex proves little. The control is a made-up zigzag that crosses
+              the visual field at a steady speed: the map turns it into {f2(checks.steady.ratioMm)} at minute 9, further from even than his {f2(r.ratioMm)}.
             </p>
             <h3>What moves the number</h3>
             <table className="splits">
@@ -184,12 +184,23 @@ export default function App() {
               </tbody>
             </table>
             <p>
-              Published: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), and 2 to 3 from another person's
-              drawings (Hansen 2013). The first is the same data as here, so matching it is a check on my method and not new evidence.
+              The ratio is more fragile than the speed. Take the minute 9 split, with whole drawings off by 0.5°. In the visual field it stays above 1 in
+              all {checks.whole.runs} combinations. On the cortex it goes above 1 in {checks.whole.over} of them, up to {f2(checks.whole.ratioMmMax)}.
             </p>
             <p>
+              Published: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), and 2 to 3 from another person's
+              drawings (Hansen 2013). The first comes from the same drawings as mine, so it checks my method and is not new evidence.
+            </p>
+            <figure className="check">
+              <img src={`${import.meta.env.BASE_URL}overlay.png`} width="1502" height="700" loading="lazy" alt="Figure 1 of Dahlem and Hadjikhani 2009 with my measured points in blue. On both panels they lie along the outer edge of each of the five outlines." />
+              <figcaption>
+                <b>Fig. 2.</b> A check against the source. My points, in blue, on Figure 1 of Dahlem and Hadjikhani 2009 (CC BY, colours changed). Left, his visual field. Right, the
+                cortex map the authors drew themselves. My points land within 0.8 mm of their lines, and reading the speed straight off their map gives 2.50.
+              </figcaption>
+            </figure>
+            <p>
               Between neighbouring drawings the edge moves {sd.map(f2).join(", ")} degrees per minute in the visual field
-              and {sm.map(f2).join(", ")} mm per minute on the cortex. In Fig. 1 the width of a bar is the time between its two drawings.
+              and {sm.map(f2).join(", ")} mm per minute on the cortex. Every step he saw was faster than the one before. In Fig. 1 the width of a bar is the time between its two drawings.
             </p>
             <p>
               Map: w = A log(z / E2 + 1), with z the place in the visual field in degrees as a complex number,
@@ -201,14 +212,14 @@ export default function App() {
               <figure>
                 <Plot r={r} shown={n} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The late steps are the steeper ones." />
                 <figcaption>
-                  <b>Fig. 2.</b> What he saw: degrees from the centre of his gaze.{" "}
+                  <b>Fig. 3.</b> What he saw: degrees from the centre of his gaze.{" "}
                   <span className="note">After minute 9 the edge covers {f2(r.ratioDeg)} times as much ground per minute as before it.</span>
                 </figcaption>
               </figure>
               <figure>
                 <Plot r={r} shown={n} ys={r.mm} unit="mm" line title="Edge position on the cortex against time, with a straight-line fit." />
                 <figcaption>
-                  <b>Fig. 3.</b> The same edges on a flat map of V1, the first part of the cortex that signals from the eyes reach.{" "}
+                  <b>Fig. 4.</b> The same edges on a flat map of V1, the first part of the cortex that signals from the eyes reach.{" "}
                   <span className="note">On the cortex that ratio is {f2(r.ratioMm)}. The speed does not build up.</span>
                 </figcaption>
               </figure>
@@ -245,7 +256,7 @@ export default function App() {
           <h2 id="limits-title">Limits</h2>
           <ul>
             <li>One person and five drawings from 1941. This does not show that every aura behaves this way.</li>
-            <li>The steps between drawings are uneven. I claim the speed does not build up, not that it is constant.</li>
+            <li>The steps on the cortex run from {f2(Math.min(...sm))} to {f2(Math.max(...sm))} mm per minute. I claim the speed does not build up, not that it is constant.</li>
             <li>The map is an average, flat model of one brain area. Real brains are folded and differ in size.</li>
             <li>Only the stretch where all five edges are clearly separate was measured ({az0}° to {az1}° polar angle).</li>
             <li>Nobody has used the tracing sheet during a real aura, and no doctor has reviewed this page.</li>
@@ -257,7 +268,7 @@ export default function App() {
             <summary>Sources</summary>
             <ul>
               <li><a href="https://doi.org/10.1001/archneurpsyc.1941.02280200137007" target="_blank" rel="noopener noreferrer">Lashley KS (1941). Arch Neurol Psychiatry 46(2): 331-339</a>. The original drawings.</li>
-              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the map formula and its constants.</li>
+              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the figure, the map formula and its constants.</li>
               <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109(6): 816-824</a>. Credited with the constants. I have not read it in full.</li>
               <li><a href="https://doi.org/10.7554/eLife.67685" target="_blank" rel="noopener noreferrer">Benson NC et al. (2021). eLife 10: e67685</a>. Gives the same two constants from Horton and Hoyt.</li>
               <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>

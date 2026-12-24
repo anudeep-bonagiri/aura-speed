@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import lashley from "./data/lashley1941.json";
-import { toCortex } from "./lib/aura.js";
+import { analyse, toCortex } from "./lib/aura.js";
 import { CARD_MM, HAND_JITTER, MIN_EDGES, MIN_MINUTES, measure, mmToDeg, toPolar } from "./lib/trace.js";
 
 const f1 = (n) => n.toFixed(1);
 const f2 = (n) => n.toFixed(2);
+const HIS = f1(analyse(lashley.fronts).slope);
 const SAY = {
   few: `Draw at least ${MIN_EDGES} edges. A speed needs more than one step.`,
   short: `The first and last edges have to be at least ${MIN_MINUTES} minutes apart. Lashley's were ten.`,
@@ -142,7 +143,7 @@ function Result({ got, practice, side, setup, when, again }) {
         <h3>{practice ? "Lashley's aura, traced by you" : "Your aura"}</h3>
         <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute, on the cortex<span className="basis">{fronts.length} edges over {+f1(r.t.at(-1) - r.t[0])} minutes</span></p>
       </div>
-      {practice && <p>{f1(r.slope) === "2.7" ? "The same number his own edges give." : "His own edges give 2.7. The gap is your hand."}</p>}
+      {practice && <p>{f1(r.slope) === HIS ? "The same number his own edges give." : `His own edges give ${HIS}. The gap is your hand.`}</p>}
       <Pair fronts={fronts} side={side} />
       {/* Open for a real trace, because it goes on the printed page */}
       <details open={!practice}>

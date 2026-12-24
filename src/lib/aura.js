@@ -99,18 +99,22 @@ export function jitterTest(fronts, jitter = 0.5, runs = 1000, seed = 1941) {
 // The checks below each change one thing about Lashley's drawings and fit the line again.
 
 // Move each whole drawing in, not at all, or out by `shift` degrees, in all 243 combinations.
-// The lowest and highest slope, so this is the worst case and not a 95% range.
+// The lowest and highest slope, so this is the worst case and not a 95% range. Also the late over early ratios at their worst.
 export function wholeDrawingTest(fronts, shift = 0.5) {
-  let low = Infinity, high = -Infinity;
-  for (let c = 0; c < 3 ** fronts.length; c++) {
-    const { slope } = analyse(fronts.map((f, i) => {
+  const runs = 3 ** fronts.length;
+  let low = Infinity, high = -Infinity, ratioDegMin = Infinity, ratioMmMax = -Infinity, over = 0;
+  for (let c = 0; c < runs; c++) {
+    const { slope, ratioDeg, ratioMm } = analyse(fronts.map((f, i) => {
       const by = ((Math.floor(c / 3 ** i) % 3) - 1) * shift;
       return { ...f, points: f.points.map((p) => ({ ...p, ecc_deg: p.ecc_deg + by })) };
     }));
     low = Math.min(low, slope);
     high = Math.max(high, slope);
+    ratioDegMin = Math.min(ratioDegMin, ratioDeg);
+    ratioMmMax = Math.max(ratioMmMax, ratioMm);
+    if (ratioMm > 1) over += 1;
   }
-  return { low, high };
+  return { low, high, ratioDegMin, ratioMmMax, over, runs };
 }
 
 // Leave out one drawing at a time. The lowest and highest slope.
