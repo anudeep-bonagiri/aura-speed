@@ -209,38 +209,39 @@ export default function Trace({ ask = 0 }) {
       <div className="no-print">
         <h2 id="trace-title">Trace your own aura</h2>
         <p>
-          Look at a cross, and draw the edge of the zigzag each time it has moved. Every line is timed as you draw it.
-          Then the page unfolds your drawing the same way it unfolded Lashley's.
+          Look at a cross and draw the edge of the zigzag each time it has moved. Every line is timed as you draw it.
         </p>
         <div className="try">
           <p><b>No aura right now?</b> Trace Lashley's five edges and see how close your hand gets.</p>
           <button type="button" className="play wide" onClick={() => { setRes(null); setOpen("practice"); }}>Practice on Lashley's</button>
         </div>
 
-        <h3>Set up for a real one</h3>
-        <p>Do this before you need it. If any sign in the urgent help box fits, stop and get help instead of drawing.</p>
-        <ol className="setup">
-          <li>
-            <label htmlFor="card">Hold the <b>short side</b> of a bank card along this box. Slide until they match.</label>
-            <div className="card" style={{ width: `${CARD_MM * ppm}px` }}>short side of a card</div>
-            <input id="card" type="range" min="3" max="7.2" step="0.02" value={ppm} onChange={(e) => { setPpm(Number(e.target.value)); setSized(true); }} aria-valuetext={`${Math.round(CARD_MM * ppm)} pixels wide`} />
-          </li>
-          <li>
-            <label htmlFor="dist">Eye to screen: <b>{dist} cm</b></label>
-            <input id="dist" type="range" min="15" max="80" step="1" value={dist} onChange={(e) => setDist(Number(e.target.value))} aria-valuetext={`${dist} centimetres`} />
-            <p className="small">At this distance the sheet reaches about {Math.round(reach)} degrees to the side. {reach < 15 ? "Auras often grow past that. A larger screen, or a phone turned sideways, holds more." : "Lashley's last edge was near 15."}</p>
-          </li>
-          <li>
-            <fieldset>
-              <legend>Which side of where you look is the aura on?</legend>
-              {[[-1, "Left"], [1, "Right"]].map(([v, name]) => (
-                <label key={v} className="pick"><input type="radio" name="side" checked={side === v} onChange={() => setSide(v)} /> {name}</label>
-              ))}
-            </fieldset>
-          </li>
-        </ol>
-        <button type="button" className="play wide" onClick={() => { setRes(null); setOpen("real"); }}>Open the dark sheet</button>
-        <p className="small">Keep your eyes on the cross and draw the outer edge. Three lines or more, over at least {MIN_MINUTES} minutes. Nothing is saved or sent: close the page and the drawing is gone.</p>
+        <details id="real">
+          <summary>Set up for a real one</summary>
+          <p>Do this before you need it. If any sign in the urgent help box fits, stop and get help instead of drawing.</p>
+          <ol className="setup">
+            <li>
+              <label htmlFor="card">Hold the <b>short side</b> of a bank card along this box. Slide until they match.</label>
+              <div className="card" style={{ width: `${CARD_MM * ppm}px` }}>short side of a card</div>
+              <input id="card" type="range" min="3" max="7.2" step="0.02" value={ppm} onChange={(e) => { setPpm(Number(e.target.value)); setSized(true); }} aria-valuetext={`${Math.round(CARD_MM * ppm)} pixels wide`} />
+            </li>
+            <li>
+              <label htmlFor="dist">Eye to screen: <b>{dist} cm</b></label>
+              <input id="dist" type="range" min="15" max="80" step="1" value={dist} onChange={(e) => setDist(Number(e.target.value))} aria-valuetext={`${dist} centimetres`} />
+              <p className="small">At this distance the sheet reaches about {Math.round(reach)} degrees to the side. {reach < 15 ? "Auras often grow past that. A larger screen, or a phone turned sideways, holds more." : "Lashley's last edge was near 15."}</p>
+            </li>
+            <li>
+              <fieldset>
+                <legend>Which side of where you look is the aura on?</legend>
+                {[[-1, "Left"], [1, "Right"]].map(([v, name]) => (
+                  <label key={v} className="pick"><input type="radio" name="side" checked={side === v} onChange={() => setSide(v)} /> {name}</label>
+                ))}
+              </fieldset>
+            </li>
+          </ol>
+          <button type="button" className="play wide" onClick={() => { setRes(null); setOpen("real"); }}>Open the dark sheet</button>
+          <p className="small">Keep your eyes on the cross and draw the outer edge. Three lines or more, over at least {MIN_MINUTES} minutes. The page then unfolds your drawing the way it unfolded Lashley's. Nothing is saved or sent: close the page and the drawing is gone.</p>
+        </details>
       </div>
       <div ref={out} className="out">{res && <Result {...res} again={() => { setOpen(res.practice ? "practice" : "real"); setRes(null); }} />}</div>
       {open && <Felt practice={open === "practice"} side={side} pxPerMm={ppm} distMm={dist * 10} onDone={done} onClose={() => setOpen(null)} />}

@@ -2,7 +2,7 @@
 
 For people who get migraine aura: see the slow wave that crosses the visual cortex during an aura.
 
-![The page with the cord pulled: Lashley's five timed edges on the flat map of the visual cortex, the headline "The wave underneath does not." and the tape reading 2.69 mm per minute](docs/page.png)
+![The page with the cord pulled: Lashley's five timed edges on the flat map of the visual cortex, the headline "The wave underneath does not." and a big 2.7 mm per minute](docs/page.png)
 
 ## What runs today
 
@@ -23,7 +23,7 @@ The full recorded run is in docs/PROOF.md.
 
 **The tracing sheet.** Size the screen with a bank card, set how far away your eyes are, then look at a cross and draw the edge each time it moves. Every line is timed. The page turns the lines into degrees at the eye, puts them through the same map and gives a speed with its range, or says why it cannot. The result prints as one page for a doctor. With no aura to draw, practice mode has you trace Lashley's five edges instead. Practice keeps his minute stamps, so it takes under a minute.
 
-**Your turn.** After the cord has been pulled, a ten second game: drag a white target out from the cross and the same code gives your thumb's late over early ratio next to Lashley's. It is labelled "your thumb, not an aura".
+**Ten second thumb game.** Under the cloth: drag a white target out from the cross and the same code gives your thumb's late over early ratio next to Lashley's. It is labelled "your thumb, not an aura".
 
 ## Where to look in the code
 

@@ -17,93 +17,89 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html { -webkit-text-size-adjust: 100%; background: var(--paper); }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 var(--text); font-variant-numeric: tabular-nums; }
-main { padding: 0 0 56px; }
+main { padding: 0; }
 a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, .cord:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 svg { display: block; width: 100%; height: auto; }
 figure { margin: 0; }
 
-/* The first screen: the cloth */
-.scene { position: relative; overflow: hidden; }
-.stage { position: relative; height: calc(100svh - 46px); min-height: 760px; overflow: hidden; }
+/* The first screen: the cloth. The heading under it shows at the bottom edge, so the page is seen to go on. */
+.scene { position: relative; }
+.stage { position: relative; height: calc(100svh - 58px); min-height: 540px; overflow: hidden; }
 .cloth { position: absolute; inset: 0; }
-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+canvas { outline: none; position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 .wanding canvas { touch-action: none; cursor: crosshair; }
 @media (prefers-reduced-motion: no-preference) {
-  .cloth { animation: drop 700ms cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+  .cloth { animation: drop 700ms cubic-bezier(0.4, 0.1, 0.8, 0.7) both; }
+  /* It starts part of the way down, so the first frame already shows cloth */
   @keyframes drop {
-    0% { transform: translateY(-100%); }
-    68% { transform: translateY(0); animation-timing-function: ease-out; }
-    84% { transform: translateY(-9px); animation-timing-function: ease-in; }
+    0% { transform: translateY(-46%); }
+    62% { transform: translateY(0); animation-timing-function: ease-out; }
+    82% { transform: translateY(-9px); animation-timing-function: ease-in; }
     100% { transform: translateY(0); }
   }
 }
 
-/* The name and the one safety line, the same on every screen. The full list is one tap away. */
-.mast { position: absolute; left: 12px; top: 10px; width: calc(100% - 150px); padding: 0 6px 4px 0; background: var(--paper); font-size: 13px; line-height: 1.3; }
-.mast p { margin: 0; text-wrap: pretty; }
-.mast .name { font: 500 15px/1.2 var(--display); margin: 0; text-wrap: pretty; }
-.mast .name b { font-weight: 600; }
-.mast .safe { margin-top: 4px; }
-.mast .name a { display: inline; font-weight: inherit; padding: 0; margin: 0; white-space: normal; }
-.mast .safe a { display: inline-block; font-weight: 600; padding: 12px 0; margin: -12px 0; white-space: nowrap; }
+/* On the cloth: the name, one caption, the speed once the cord is down, and the safety line. Cloth.jsx sets where. */
+.stage p { margin: 0; text-wrap: pretty; }
+.name { position: absolute; left: var(--fx); top: 12px; font: 600 16px/1.2 var(--display); }
+.caption { position: absolute; left: calc(var(--fx) - 5px); right: 8px; top: var(--cap); width: fit-content; padding: 2px 5px; background: var(--paper); font-size: min(15px, 3.9vw); line-height: 1.3; pointer-events: none; }
+.speed { position: absolute; left: var(--nx); right: 12px; top: var(--ny); padding: 2px 4px; background: var(--paper); font: 500 min(25px, 6.6vw)/1.1 var(--display); pointer-events: none; opacity: 0; visibility: hidden; }
+.speed .n { font-size: var(--ns); line-height: 0.84; letter-spacing: -0.02em; }
+.speed .u { white-space: nowrap; }
+.speed .b { display: block; margin-top: 7px; font: 400 14px/1.3 var(--text); }
+.safe { position: absolute; left: var(--fx); right: 8px; bottom: 8px; font-size: 13px; line-height: 1.35; }
+.safe a { display: inline-block; font-weight: 600; padding: 14px 0; margin: -14px 0; white-space: nowrap; }
+.wanding .caption, .wanding .speed, .wanding .safe, .wanding .cord { display: none; }
 
-.clock { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0; }
-.watch { width: 96px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 12px/1.2 var(--text); cursor: pointer; text-align: center; }
-.watch svg { width: 50px; margin: 0 auto 2px; }
+/* The stopwatch comes out for the thumb game */
+.watch { position: absolute; left: var(--fx); bottom: 10px; display: flex; align-items: center; gap: 10px; font: 400 15px/1.2 var(--text); pointer-events: none; }
+.watch svg { width: 46px; }
 .w-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .w-mark { stroke: var(--ink); stroke-width: 1.2; }
 .w-hand { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .w-hub { fill: var(--ink); }
 .switch, .chip { font: 400 13px/1 var(--text); color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 2px; min-height: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
 /* A real switch: a track and a knob that slides */
-.switch { border-color: transparent; padding-right: 4px; display: inline-flex; align-items: center; gap: 6px; }
+.switch { border-color: transparent; padding: 0; display: inline-flex; align-items: center; gap: 6px; }
 .track { display: inline-block; position: relative; width: 34px; height: 18px; border: 1.5px solid var(--ink); border-radius: 9px; }
 .knob { position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); }
 .switch[aria-checked="true"] .track { background: var(--ink); }
 .switch[aria-checked="true"] .knob { background: var(--paper); left: 18px; }
-.switch .long { display: none; }
 .switch .state { min-width: 1.6em; text-align: left; font-weight: 600; }
-/* Pulling the cord is the first thing to do, so its button is the filled one. Everything else on the hem is outlined. */
-.chip.pull { font: 600 14px/1.2 var(--text); background: var(--ink); color: var(--paper); white-space: normal; text-align: left; padding: 6px 8px; min-height: 48px; }
-.chip.pull span { display: inline-block; }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
-.chip.turn { font: 500 17px/1 var(--display); padding: 0 16px; }
-.chip.own { font: 600 14px/1.2 var(--text); white-space: normal; text-align: left; padding: 6px 11px; min-height: 48px; }
+/* One filled button at a time: first the cord, then tracing */
+.beside .chip { font: 600 17px/1 var(--text); width: 100%; max-width: 420px; min-height: 52px; padding: 0 18px; }
+.chip.main { background: var(--ink); color: var(--paper); }
 @media (prefers-reduced-motion: no-preference) {
-  .chip.turn { animation: slide 260ms ease-out both; }
+  .chip.then { animation: slide 260ms ease-out both; }
   @keyframes slide { from { transform: translateX(28px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
-/* Both numbers, always. The one that matches the cloth as it is now is lit. */
-.duo { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 10px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 76px; pointer-events: none; }
-.cell { margin: 0; padding-top: 5px; border-top: 3px solid transparent; color: var(--soft); }
+/* Right under the cloth: both ratios, the minutes, and what else there is to try. The ratio that matches the cloth as it is now is lit. */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; max-width: 560px; }
+.below .cell { margin: 0; padding-top: 5px; border-top: 3px solid transparent; color: var(--soft); }
 .cell.on { border-top-color: var(--ink); color: var(--ink); }
-.cell .lab { display: block; font: 600 13px/1.2 var(--text); }
-.cell .x { display: block; font: 500 36px/1 var(--display); letter-spacing: -0.01em; margin-top: 2px; color: #8F8D87; }
+.cell .lab { display: block; font: 600 15px/1.2 var(--text); }
+.cell .x { display: block; font: 500 min(58px, 14vw)/1 var(--display); letter-spacing: -0.02em; margin-top: 6px; color: #8F8D87; }
 .cell.on .x { color: var(--ink); }
-.cell .what { display: block; font-size: 13px; line-height: 1.25; text-wrap: pretty; }
-.pace { margin: 5px 0 2px; }
+.cell .what { display: block; font-size: 16px; line-height: 1.25; }
+.pace { margin: 14px 0 8px; }
 .pace path { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .pace text { font: 400 11px/1 var(--text); fill: currentColor; }
-.duo .note { display: none; }
 
-.label { position: absolute; left: 10px; right: 10px; bottom: 56px; padding: 7px 10px 7px; background: var(--paper); border: 1px solid var(--hair); font-size: 13px; line-height: 1.33; }
-.sw { display: inline-block; width: 16px; height: 4px; border-radius: 2px; background: var(--accent); vertical-align: middle; }
-.label .more { margin-top: 6px; }
-/* Play, pause and a minute slider under the chart */
-.scrub { position: absolute; left: 10px; right: 10px; bottom: 6px; display: flex; align-items: center; gap: 8px; background: var(--paper); font-size: 13px; white-space: nowrap; }
-.scrub .go { font-weight: 600; min-width: 68px; }
+.below.under h2 { margin: 0 0 20px; padding: 14px 0 0; font-size: 22px; }
+.scrub { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 30px 0 24px; font-size: 14px; white-space: nowrap; }
+.scrub .chip { font-weight: 600; min-width: 74px; }
 .scrub input { flex: 1; min-width: 0; }
-.wanding .scrub { display: none; }
-.label p { margin: 0; text-wrap: pretty; }
-.label b { font-weight: 600; color: var(--ink); }
-.label .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.wanding .label { font-size: 14px; bottom: 6px; }
-/* On a phone the tape needs the room once the cloth is pulled, so the label keeps only its last line */
-@media (max-width: 759px) { .stage:not(.pulled) .label .more, .pulled .label p:first-child { display: none; } .pulled .label .more { margin-top: 0; } }
+.under .row { align-items: center; margin: 0; }
 
-.cord { position: absolute; left: calc(50% - 32px); top: var(--hem, 55%); width: 64px; height: 166px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -9px; }
+/* The thumb game talks where the cord was */
+.turn { position: absolute; left: var(--fx); right: 12px; top: calc(var(--hem) + 16px); font-size: 14.5px; line-height: 1.35; }
+.turn b { font-weight: 600; }
+.stage .turn .row { margin-top: 10px; gap: 8px; }
+
+.cord { position: absolute; left: calc(var(--cord) - 32px); top: var(--hem); width: 64px; height: 142px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -9px; }
 .cord:active { cursor: grabbing; }
 .cord:focus-visible { outline-offset: -6px; }
 .string { position: absolute; left: 31px; top: 3px; width: 2px; height: 26px; background: var(--ink); transform-origin: 50% 0; }
@@ -111,13 +107,12 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .toggle::before { content: ""; position: absolute; left: 6px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 /* A chalked arrow under the handle: this is the thing to pull, and this is the way it goes */
 .toggle.down::after { content: ""; position: absolute; left: 3px; top: 44px; width: 14px; height: 14px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0.8); }
-.beside { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 142px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 76px; row-gap: 6px; align-items: start; }
-.beside .turn { grid-column: 1; }
+.beside { position: absolute; left: calc(var(--cord) + 48px); right: 12px; top: calc(var(--hem) + 20px); display: grid; gap: 8px; }
 
-.tape { position: absolute; left: 8px; width: calc(100% - 16px); top: var(--tape, 60%); opacity: 0; pointer-events: none; }
+.tape { max-width: 440px; margin-top: 16px; }
 .tape-back { fill: var(--paper); }
 .tape-big { font: 500 19px/1 var(--display); fill: var(--ink); }
-.tape-note { font: 400 12px/1 var(--text); fill: var(--ink); }
+.tape-note { font: 400 12.8px/1 var(--text); fill: var(--ink); }
 .tape-num { font: 500 13px/1 var(--display); fill: var(--ink); }
 .tape-body { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 .tape-mark { stroke: var(--ink); stroke-width: 0.8; }
@@ -128,48 +123,35 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .tape-step { stroke: var(--ink); stroke-width: 2; }
 .tape-pub { stroke: var(--ink); stroke-width: 2.4; }
 
-.urgent { border-top: var(--seam); padding: 11px 16px 12px; background: var(--paper); max-width: 760px; margin: 0 auto; scroll-margin-top: 8px; }
-.urgent h2 { font: 600 17px/1.2 var(--text); margin: 0 0 8px; }
-.urgent ul { margin: 0; padding-left: 18px; font-size: 15px; }
-.urgent p { margin: 8px 0 0; font-size: 14px; }
+.urgent { padding: 0 24px; max-width: 760px; margin: 88px auto 0; }
+.urgent h2 { font: 500 25px/1.12 var(--display); margin: 0 0 14px; padding-top: 16px; border-top: var(--seam); scroll-margin-top: 0; }
+.urgent ul { margin: 0; padding-left: 20px; font-size: 18px; line-height: 1.4; }
+.urgent li { margin-bottom: 14px; }
+.urgent p { margin: 16px 0 0; font-size: 17px; }
 
-/* Laptop: the same cloth in landscape, one left column, the urgent list under the cloth as on a phone */
+@media (min-width: 900px) {
+  .stage { min-height: 580px; }
+  .name { font-size: 19px; top: 14px; }
+  .caption { font-size: 18px; }
+  .speed { font-size: 30px; }
+  .speed .n { display: block; margin-bottom: 8px; }
+  .speed .b { font-size: 17px; text-wrap: balance; }
+  .safe { right: 24px; bottom: 14px; font-size: 15px; }
+  .beside { display: flex; right: auto; gap: 12px; }
+  .beside .chip { width: auto; min-height: 56px; padding: 0 26px; font-size: 19px; }
+  .turn { right: 40px; max-width: 760px; font-size: 17px; }
+}
 @media (min-width: 760px) {
   body { font-size: 17px; }
-  .stage { min-height: 620px; }
-  .mast { left: 40px; top: 14px; width: auto; max-width: calc(100% - 340px); background: none; font-size: 15px; }
-  .mast .name { font-size: 18px; }
-  .clock { top: 18px; right: 22px; gap: 10px; }
-  .clock { flex-direction: row; align-items: flex-start; }
-  .switch { margin-top: 6px; font-size: 14px; }
-  .switch .long { display: inline; }
-  .switch .short { display: none; }
-  .watch { width: 104px; font-size: 14px; }
-  .watch svg { width: 64px; }
-  /* One left column beside the chart: both numbers, what they mean, then the sewn label */
-  .duo { left: 40px; right: auto; top: auto; bottom: calc(100% - var(--fy, 38%) + 4px); width: calc(var(--fx, 28%) - 64px); min-width: 250px; column-gap: 18px; }
-  .cell .lab { font-size: 15px; }
-  .cell .x { font-size: 46px; }
-  .cell .what { font-size: 15px; line-height: 1.3; }
-  .duo .note { display: block; grid-column: 1 / -1; margin: 6px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--ink); text-wrap: pretty; }
-  .label, .wanding .label { left: 40px; right: auto; width: calc(var(--fx, 28%) - 64px); min-width: 250px; bottom: auto; top: calc(var(--fy, 38%) + 22px); font-size: 17px; line-height: 1.38; padding: 12px 14px 10px; }
-  .scrub { left: calc(50% + 44px); right: auto; bottom: 184px; width: min(400px, 50% - 68px); font-size: 14px; }
-  .beside { top: calc(var(--hem, 70%) + 10px); left: calc(50% + 44px); right: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-  .chip.pull { font-size: 15px; padding: 0 16px; min-height: 44px; white-space: nowrap; }
-  .chip.own { font-size: 16px; padding: 6px 16px; white-space: nowrap; }
-  .tape { left: 40px; top: calc(var(--hem, 70%) + 10px); width: min(410px, 50% - 90px); }
-  .urgent { padding: 14px 16px 16px; }
-  .urgent h2 { font-size: 21px; }
-  .urgent ul, .urgent p { font-size: 17px; }
 }
 
 /* Below the first screen: thread-white text on the same cloth, ruled with stitched lines */
-.below { padding: 0 16px; max-width: 760px; margin: 0 auto; }
-.below h2 { font: 500 25px/1.12 var(--display); margin: 44px 0 10px; padding-top: 12px; border-top: var(--seam); text-wrap: balance; }
+.below { padding: 0 24px; max-width: 760px; margin: 0 auto; }
+.below h2 { font: 500 25px/1.12 var(--display); margin: 88px 0 14px; padding-top: 12px; border-top: var(--seam); text-wrap: balance; }
 .below h3 { font: 600 16px/1.2 var(--text); margin: 26px 0 6px; }
 .below p { margin: 0 0 12px; }
 .below ul { margin: 0; padding-left: 18px; }
-.below li { margin-bottom: 6px; }
+.below li { margin-bottom: 12px; }
 .below figure { margin: 18px 0 0; }
 figcaption { font-size: 13.5px; line-height: 1.4; color: var(--soft); padding: 6px 0 0; }
 figcaption b { font-weight: 600; color: var(--ink); }
@@ -187,6 +169,8 @@ figcaption b { font-weight: 600; color: var(--ink); }
 .front { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .steps svg, .plots svg { border-bottom: var(--seam); }
 .steps svg { max-width: 560px; }
+.steps .deg { font-size: 15.6px; }
+.steps .bar-n { font-size: 17px; }
 .bar { fill: var(--tint); stroke: var(--ink); stroke-width: 1; }
 .bar-n { font: 500 13px/1 var(--display); fill: var(--ink); }
 .fit { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 6 3; }
@@ -214,8 +198,10 @@ input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var
 input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 details { border-top: var(--seam); margin-top: 18px; }
-details + details { margin-top: 0; border-bottom: var(--seam); }
-summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-height: 44px; }
+details + details { margin-top: 0; }
+details:last-child { border-bottom: var(--seam); }
+summary { cursor: pointer; padding: 15px 0; font: 500 19px/1.25 var(--display); min-height: 54px; }
+details[open] { padding-bottom: 18px; }
 details p { font-size: 15px; }
 table { border-collapse: collapse; width: 100%; max-width: 420px; }
 .splits { margin: 0 0 12px; font-size: 15px; }
@@ -224,9 +210,14 @@ th, td { text-align: right; padding: 6px 0 6px 14px; border-bottom: 1px solid va
 th { font-weight: 600; font-size: 13px; color: var(--soft); border-bottom: var(--seam); }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
 footer { font-size: 14px; color: var(--soft); }
-footer h2 { color: var(--ink); }
+footer summary { color: var(--ink); }
 footer li { overflow-wrap: anywhere; margin-bottom: 0; line-height: 1.9; }
-footer a { padding: 12px 0; }
+footer a { padding: 14px 0; }
+
+/* The way back to the cord, in reach all the way down */
+.back { position: sticky; bottom: 0; z-index: 1; margin: 40px auto 0; padding: 8px 24px; max-width: 760px; background: var(--paper); border-top: 1px solid var(--hair); }
+.back .chip { width: 100%; justify-content: center; font-weight: 600; font-size: 15px; }
+@media (min-width: 620px) { .back .chip { width: auto; padding: 0 22px; } }
 
 /* Tracing */
 .held { overflow: hidden; }
@@ -241,7 +232,7 @@ footer a { padding: 12px 0; }
 .felt-bar button { font: 600 14px/1 var(--text); min-height: 44px; min-width: 64px; padding: 0 12px; color: var(--ink); background: none; border: 1px solid var(--hair); border-radius: 2px; cursor: pointer; }
 .felt-bar button.go { background: var(--ink); color: var(--paper); }
 .felt-bar button:disabled { opacity: 0.45; cursor: default; }
-.try { border-top: var(--seam); border-bottom: var(--seam); padding: 12px 0 14px; }
+.try { border-top: var(--seam); padding: 14px 0 2px; }
 .below .try p { margin-bottom: 10px; }
 .below .setup { list-style: none; margin: 0 0 16px; padding: 0; }
 .below .setup li { padding: 12px 0 8px; margin: 0; border-top: 1px dashed var(--hair); }
@@ -250,11 +241,11 @@ footer a { padding: 12px 0; }
 fieldset { border: 0; margin: 0; padding: 0; }
 legend { padding: 0; }
 .pick { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-right: 24px; }
-.pick input { -webkit-appearance: none; appearance: none; width: 40px; height: 40px; margin: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(circle, transparent 0 9px, var(--ink) 9.5px 11px, transparent 11.5px); }
+.pick input { -webkit-appearance: none; appearance: none; width: 44px; height: 44px; margin: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(circle, transparent 0 9px, var(--ink) 9.5px 11px, transparent 11.5px); }
 .pick input:checked { background: radial-gradient(circle, var(--ink) 0 5.5px, transparent 6px 9px, var(--ink) 9.5px 11px, transparent 11.5px); }
 .below .small { font-size: 14px; color: var(--soft); margin-top: 10px; }
 .out { scroll-margin-top: 12px; }
-.answer { border-top: var(--seam); margin-top: 24px; padding-top: 4px; }
+.answer { margin-top: 24px; padding-top: 4px; }
 .answer ul { margin: 14px 0; }
 .below .big { margin-bottom: 14px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 520px; margin-bottom: 14px; }
@@ -264,10 +255,14 @@ legend { padding: 0; }
 .pair .front.live { stroke-width: 2; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
+/* Wider screens: the text column lines up with the cloth above it, and chart lettering stops growing with the chart */
+@media (min-width: 620px) { .steps .deg { font-size: 12.5px; } .steps .bar-n { font-size: 13.5px; } .pace text { font-size: 8px; } }
+@media (min-width: 760px) { .below, .urgent, .back { padding-left: 16px; padding-right: 16px; } }
+
 @media print {
   :root { --paper: #fff; --ink: #000; --soft: #333; --hair: #999; --stitch: #777; --seam: 1px solid #999; }
   html, body { background: #fff; }
-  .has-own main > :not(.trace), .no-print { display: none !important; }
+  .has-own .scene, .has-own .rest > :not(.trace), .no-print { display: none !important; }
   .has-own .answer { border: 0; margin: 0; }
   .print-only { display: block; }
   /* One sheet: the two drawings are kept small */
