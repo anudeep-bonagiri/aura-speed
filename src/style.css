@@ -39,40 +39,46 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   }
 }
 
-.clock { position: absolute; top: 10px; right: 10px; display: flex; align-items: flex-start; gap: 4px; }
-.watch { width: 62px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 12px/1.2 var(--text); cursor: pointer; text-align: center; }
+.clock { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0; }
+.watch { width: 96px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 12px/1.2 var(--text); cursor: pointer; text-align: center; }
 .watch svg { width: 50px; margin: 0 auto 2px; }
 .w-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .w-mark { stroke: var(--ink); stroke-width: 1.2; }
 .w-hand { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .w-hub { fill: var(--ink); }
 .switch, .chip { font: 400 13px/1 var(--text); color: var(--ink); background: var(--paper); border: var(--seam); border-radius: 2px; min-height: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
-.switch { margin-top: 6px; border-color: transparent; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.switch { border-color: transparent; padding-right: 4px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .chip.turn { font: 500 17px/1 var(--display); border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); padding: 0 16px; }
+/* The way into tracing is a button, so it is filled. Thread white: the accent stays on the wave front. */
+.chip.own { font: 600 13px/1 var(--text); border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); padding: 0 9px; max-width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .chip.turn { animation: slide 260ms ease-out both; }
   @keyframes slide { from { transform: translateX(28px) scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
-.counter { position: absolute; left: 16px; top: calc(100% - 152px); width: calc(50% - 44px); margin: 0; pointer-events: none; }
-.counter .x { display: block; font: 500 46px/1 var(--display); letter-spacing: -0.01em; }
-.counter .what, .counter .where { display: block; font-size: 13px; line-height: 1.25; color: var(--soft); }
-.counter .what { color: var(--ink); margin-top: 3px; }
+.counter { position: absolute; left: 12px; top: calc(100% - 158px); width: calc(50% - 40px); margin: 0; pointer-events: none; }
+.counter .x { display: block; font: 500 40px/1 var(--display); letter-spacing: -0.01em; }
+.counter .what { display: block; font-size: 13.5px; line-height: 1.27; color: var(--ink); margin-top: 3px; text-wrap: pretty; }
 
 .label { position: absolute; left: 10px; right: 10px; bottom: 178px; padding: 8px 10px 7px; background: var(--paper); border: var(--seam); font-size: 13px; line-height: 1.33; }
 .label p { margin: 0; text-wrap: pretty; }
 .label .tag { margin-top: 3px; color: var(--soft); }
 .label .tag b, .label b { font-weight: 600; color: var(--ink); }
+.label .help { display: flex; align-items: center; min-height: 40px; width: fit-content; font-weight: 600; color: var(--ink); }
 .label .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .wanding .label { font-size: 14px; }
+/* On a phone the tape needs the room once the cloth is pulled, so the label keeps only its last line */
+@media (max-width: 759px) { .pulled .label p:first-child { display: none; } }
 
 .cord { position: absolute; left: calc(50% - 32px); top: calc(100% - 170px); width: 64px; height: 166px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -2px; }
 .cord:active { cursor: grabbing; }
 .string { position: absolute; left: 31px; top: 3px; width: 2px; height: 26px; background: var(--ink); transform-origin: 50% 0; }
 .toggle { position: absolute; left: 22px; top: 31px; width: 20px; height: 36px; border-radius: 9px 9px 10px 10px / 26px 26px 10px 10px; background: var(--ink); }
 .toggle::before { content: ""; position: absolute; left: 6px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+/* A chalked arrow under the handle: this is the thing to pull, and this is the way it goes */
+.toggle.down::after { content: ""; position: absolute; left: 3px; top: 44px; width: 14px; height: 14px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0.8); }
 .beside { position: absolute; left: calc(50% + 36px); right: 10px; top: calc(100% - 150px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .chalk { font: 500 19px/1.1 var(--display); }
 
@@ -99,19 +105,26 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 @media (min-width: 760px) {
   .stage { height: 100svh; min-height: 620px; }
   .clock { top: 18px; right: 22px; gap: 10px; }
-  .watch { width: 76px; font-size: 13px; }
+  .clock { flex-direction: row; align-items: flex-start; }
+  .switch { margin-top: 6px; font-size: 14px; }
+  .watch { width: 104px; font-size: 14px; }
   .watch svg { width: 64px; }
-  .counter { left: 40px; top: calc(var(--fy, 38%) - 150px); width: calc(var(--fx, 28%) - 80px); }
+  /* One left column beside the chart: the number, what it means, then the sewn label */
+  .counter { left: 40px; top: auto; bottom: calc(100% - var(--fy, 38%) + 6px); width: calc(var(--fx, 28%) - 64px); min-width: 250px; }
   .counter .x { font-size: 64px; }
-  .counter .what, .counter .where { font-size: 14px; }
-  .label { left: 40px; right: auto; width: calc(var(--fx, 28%) - 64px); min-width: 250px; bottom: 190px; font-size: 14.5px; line-height: 1.4; padding: 12px 14px 10px; }
+  .counter .what { font-size: 16px; line-height: 1.35; margin-top: 6px; }
+  .label { left: 40px; right: auto; width: calc(var(--fx, 28%) - 64px); min-width: 250px; bottom: auto; top: calc(var(--fy, 38%) + 22px); font-size: 16px; line-height: 1.4; padding: 12px 14px 10px; }
+  .label .help { display: none; }
+  .wanding .label { font-size: 16px; }
   .beside { top: calc(100% - 140px); left: calc(50% + 44px); right: auto; }
   .chalk { font-size: 22px; }
+  .chip.own { font-size: 15px; padding: 0 16px; }
   .tape { left: 40px; top: calc(100% - 160px); width: min(410px, 50% - 90px); }
-  .urgent { position: absolute; right: 24px; bottom: 14px; width: 318px; border: var(--seam); padding: 10px 14px 12px; }
-  .urgent h2 { font-size: 16px; margin-bottom: 6px; }
-  .urgent ul { font-size: 13.5px; line-height: 1.38; }
-  .urgent p { font-size: 13px; line-height: 1.38; }
+  /* The urgent lines sit high on the right, under the stopwatch, where they are read before the cord */
+  .urgent { position: absolute; right: 24px; top: 128px; width: 340px; border: 2px solid var(--ink); padding: 12px 16px 14px; }
+  .urgent h2 { font-size: 19px; margin-bottom: 8px; }
+  .urgent ul { font-size: 16px; line-height: 1.36; }
+  .urgent p { font-size: 16px; line-height: 1.36; }
 }
 
 /* Below the first screen: thread-white text on the same cloth, ruled with stitched lines */

@@ -47,7 +47,7 @@ function layout(W, H) {
     const kF = Math.min((hem - 36 - fy) / 13.2, (W - fx - 40) / MAX_ECC);
     const cy = Math.round((hem + 24) / 2);
     const kC = Math.min((hem - 14 - cy) / 27.2, (W - 372 - fx) / 57.4);
-    const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(40, W * 0.03) / kC;
+    const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(40, W * 0.03, (52.4 * kC) / 13.9) / kC; // the whole sentence stays on the map
     return {
       W, H, hem, wide: true, fx, fy, kF, cx: fx, cy, kC,
       s1: { lines: ["The zigzag speeds up."], em: e1, x: 0.2, y: [(fy - 84) / kF] },
@@ -55,12 +55,13 @@ function layout(W, H) {
     };
   }
   const fx = 24, fy = Math.round(H * 0.35);
-  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 134 - fy) / 12.8);
+  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 160 - fy) / 12.8);
   const kC = Math.min((W - fx - 12) / 57.4, (fy - 108) / 27.2);
   const e1 = Math.min(40, W * 0.103) / kF, e2 = Math.min(28, W * 0.072) / kC;
   const top = (fy - 62) / kF;
   return {
     W, H, hem, wide: false, fx, fy, kF, cx: fx, cy: fy - 16, kC,
+    plain: { x: fx + 3, y: 62 + 2.0 * e1 * kF },
     s1: { lines: ["The zigzag", "speeds up."], em: e1, x: 0.2, y: [top, top - 1.16 * e1] },
     s2: { lines: ["The wave underneath", "does not."], em: e2, x: 3, y: [2.2 * e2, 0.95 * e2] },
   };
@@ -97,13 +98,19 @@ function sew(ctx, list, L, f, dpr) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = `500 100px ${DISPLAY}`;
-  for (const g of list) {
+  ctx.strokeStyle = PAPER;
+  ctx.lineJoin = "round";
+  // Two passes: first the cloth is cleared behind every letter, then the letters go on,
+  // so no stitched line runs through a word.
+  for (const halo of [true, false]) for (const g of list) {
     const x = bx(g.p, 0, L, f), y = by(g.p, 0, L, f);
     const ax = (bx(g.p, 4, L, f) - x) * g.k, ay = (by(g.p, 4, L, f) - y) * g.k;
     const ux = -(bx(g.p, 8, L, f) - x) * g.k, uy = -(by(g.p, 8, L, f) - y) * g.k;
-    if (Math.hypot(ux, uy) * 100 < 2.5) continue;
+    const size = Math.hypot(ux, uy) * 100;
+    if (size < 2.5) continue;
     ctx.setTransform(dpr * ax, dpr * ay, dpr * ux, dpr * uy, dpr * x, dpr * y);
-    ctx.fillText(g.ch, 0, 33);
+    if (halo) { ctx.lineWidth = Math.min(10, size * 0.26) / Math.hypot(ax, ay); ctx.strokeText(g.ch, 0, 33); }
+    else ctx.fillText(g.ch, 0, 33);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -150,7 +157,7 @@ function draw(S, now) {
   for (const r of RING_AT) {
     const x = bx(r.p, 0, L, f), y = by(r.p, 0, L, f);
     ctx.textAlign = r.e === 1 ? "left" : "right";
-    ctx.globalAlpha = r.e === 15 ? 1 - clamp(f * 1.6) * 0.999 : 0.85;
+    ctx.globalAlpha = r.e === 15 ? 1 - clamp(f * 1.6) * 0.999 : r.e === 1 ? 0.85 * clamp(f * 2 - 0.6) : 0.85;
     ctx.fillText(`${r.e}°`, r.e === 1 ? x + 3 : x - 4, y + 15);
   }
   ctx.globalAlpha = 1;
@@ -165,6 +172,30 @@ function draw(S, now) {
 
   // Both sentences, each straight in its own sheet
   if (S.g1) { sew(ctx, S.g1, L, f, dpr); sew(ctx, S.g2, L, f, dpr); }
+  // On a phone the squeezed sentence is too small to read at the eye end, so the same words
+  // are also chalked straight under the headline. They fade as the squeezed ones pull straight.
+  const plainly = L.plain ? 1 - clamp(f * 2.5) : 0;
+  if (plainly > 0) {
+    const words = "The wave underneath does not.";
+    ctx.font = `500 24px ${DISPLAY}`;
+    const size = Math.min(24, (24 * (L.W - L.plain.x - 12)) / ctx.measureText(words).width);
+    ctx.font = `500 ${size}px ${DISPLAY}`;
+    ctx.textAlign = "left";
+    ctx.globalAlpha = plainly;
+    ctx.strokeStyle = PAPER;
+    ctx.lineWidth = 9;
+    ctx.strokeText(words, L.plain.x, L.plain.y);
+    ctx.fillStyle = INK;
+    ctx.fillText(words, L.plain.x, L.plain.y);
+    ctx.globalAlpha = 1;
+  }
+
+  // Lashley's whole path as a faint chalk line, there from the first frame, so the cloth is never empty
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 0.3;
+  for (const p of PINS) { line(ctx, p, L, f); ctx.stroke(); }
+  ctx.globalAlpha = 1;
 
   // Lashley's outlines: 19 pins each, thread wound pin to pin, the minute chalked inside
   let live = -1;
@@ -177,9 +208,9 @@ function draw(S, now) {
     const col = i === live ? ACCENT : INK;
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
-    if (wound > 0) { ctx.lineWidth = i === live ? 1.8 : 1.3; line(ctx, p, L, f, wound); ctx.stroke(); }
+    if (wound > 0) { ctx.lineWidth = i === live ? 3.4 : 2.4; line(ctx, p, L, f, wound); ctx.stroke(); }
     const gap = Math.hypot(bx(p, 4, L, f) - bx(p, 0, L, f), by(p, 4, L, f) - by(p, 0, L, f));
-    const rad = clamp(gap * 0.4, 1.2, L.wide ? 3.4 : 2.7);
+    const rad = clamp(gap * 0.46, 1.8, L.wide ? 4.2 : 3.4);
     for (let j = 0; j < n; j++) {
       const k = clamp(landed * n - j);
       if (k <= 0) break;
@@ -381,13 +412,15 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       const sway = t > DROP_MS && t < ARRIVE_MS ? 7 * Math.sin((t - DROP_MS) / 150) * Math.exp(-(t - DROP_MS) / 420) : 0;
       cord.current.style.transform = `translateY(${sagging * 9}px) rotate(${sway.toFixed(2)}deg)`;
       string.current.style.transform = `scaleY(${(26 + sagging * PULL) / 26})`;
-      toggle.current.style.transform = `translateY(${sagging * PULL}px)`;
+      const u = (t - (ARRIVE_MS - 800)) / 800;
+      const hop = u > 0 && u < 1 ? 10 * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) : 0;
+      toggle.current.style.transform = `translateY(${sagging * PULL + hop}px)`;
       const text = `${f2(ratio(fc))}×`;
       if (counter.current.textContent !== text) counter.current.textContent = text;
       tape.current.style.opacity = w.mode === "off" ? clamp((fc - 0.62) / 0.38) : 0;
       const minute = w.mode === "run" ? (now - w.t0) / 1000 : t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS);
       hand.current.setAttribute("transform", `rotate(${(minute * (w.mode === "run" ? 36 : 6)).toFixed(1)} 30 36)`);
-      const say = w.mode === "run" ? `${Math.min(RUN_S, Math.floor(minute))} s` : `minute ${Math.floor(minute)}`;
+      const say = w.mode === "run" ? `${Math.min(RUN_S, Math.floor(minute))} s of ${RUN_S}` : `Minute ${Math.floor(minute)} of ${M1}`;
       if (watchText.current.textContent !== say) watchText.current.textContent = say;
       const n = FRONTS.filter((fr) => t >= DROP_MS + (fr.minute - M0) * MIN_MS).length;
       if (n !== st.shown) { st.shown = n; setShown(n); }
@@ -532,7 +565,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
   const where = end === "eye" ? "in the eye: visual field, right half" : end === "cortex" ? "on the cortex: flat V1 map" : "part way between eye and cortex";
   const live = FRONTS[Math.max(0, shown - 1)];
   return (
-    <div className={wand.mode === "off" ? "stage" : "stage wanding"} ref={stage} onKeyDown={stageKey}>
+    <div className={wand.mode !== "off" ? "stage wanding" : end === "cortex" ? "stage pulled" : "stage"} ref={stage} onKeyDown={stageKey}>
       <div className="cloth">
         <canvas ref={canvas} role="img" aria-labelledby="cx-title" onPointerDown={clothDown} onPointerMove={clothMove} onPointerUp={clothUp} onPointerCancel={clothUp} />
         <p id="cx-title" className="sr">
@@ -543,7 +576,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
 
         <div className="clock">
-          <button type="button" className="switch" aria-pressed={sound} onClick={flipSound}>Tick: {sound ? "on" : "off"}</button>
+          <button type="button" className="switch" aria-pressed={sound} onClick={flipSound}>Ticking sound: {sound ? "on" : "off"}</button>
           <button type="button" className="watch" onClick={replay} aria-label="Stopwatch. Replay the minutes">
             <svg viewBox="0 0 60 66" aria-hidden="true">
               <path className="w-line" d="M 30 10 V 4 M 24 4 H 36" />
@@ -552,14 +585,17 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
               <path ref={hand} className="w-hand" d="M 30 36 V 16" transform="rotate(90 30 36)" />
               <circle className="w-hub" cx="30" cy="36" r="2.2" />
             </svg>
-            <span ref={watchText}>minute {M1}</span>
+            <span ref={watchText}>Minute {M1} of {M1}</span>
           </button>
         </div>
 
         <p className="counter">
           <span className="x" ref={counter}>{f2(fold ? r.ratioMm : r.ratioDeg)}×</span>
-          <span className="what">late speed over early speed</span>
-          <span className="where">{where}</span>
+          <span className="what">
+            {end === "eye" && <>faster at the end than at the start, in what you see. On the brain's surface it is {f2(r.ratioMm)}×: about {r.slope.toFixed(1)} mm per minute from first drawing to last.</>}
+            {end === "mid" && <>late speed over early speed, part way between what you see and the brain's surface.</>}
+            {end === "cortex" && <>late speed over early speed on the brain's surface: about {r.slope.toFixed(1)} mm per minute from first drawing to last. In what you see it was {f2(r.ratioDeg)}×.</>}
+          </span>
         </p>
 
         <Tape r={r} jit={jit} box={tape} />
@@ -571,7 +607,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
                 Karl Lashley timed his own migraine aura in 1941. Pull the cord to stretch his drawing onto a map of the
                 visual cortex: about {r.slope.toFixed(1)} mm per minute, or {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} depending on how big your V1 is.
               </p>
-              <p className="tag"><b>Aura Speed.</b> A teaching tool, not a diagnosis.</p>
+              <p className="tag"><b>Aura Speed.</b> A teaching tool, not a diagnosis. <a className="help" href="#urgent-title">When to get urgent help</a></p>
             </>
           )}
           {wand.mode !== "off" && (
@@ -604,7 +640,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           onPointerDown={cordDown} onPointerMove={cordMove} onPointerUp={cordUp} onPointerCancel={cordUp} onKeyDown={cordKey}
         >
           <span className="string" ref={string} />
-          <span className="toggle" ref={toggle} />
+          <span className={goal < 0.5 ? "toggle down" : "toggle"} ref={toggle} />
         </div>
         <div className="beside">
           <span className="chalk">{goal < 0.5 ? "Pull the cord" : "Tap the cord to let go"}</span>
