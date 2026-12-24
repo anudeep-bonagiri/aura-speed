@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import lashley from "./data/lashley1941.json";
 import { analyse, jitterTest, steps, fitLine } from "./lib/aura.js";
 import Chart from "./Chart.jsx";
+import Trace from "./Trace.jsx";
 
 const STEP_MS = 1400;
 const FOLD_MS = 900;
@@ -206,7 +207,7 @@ export default function App() {
           <p className="hook">
             Karl Lashley timed his own migraine aura in 1941. Unfold his drawing onto a map of the visual cortex
             and the speed-up goes away: about {f1(r.slope)} mm per minute, or {f1(r.v1Band[0])} to {f1(r.v1Band[1])} depending
-            on how big your V1 is.
+            on how big your V1 is. <a href="#trace">Trace your own</a>.
           </p>
 
           <aside className="urgent" aria-labelledby="urgent-title">
@@ -216,8 +217,9 @@ export default function App() {
               <li>speech is slurred or words will not come</li>
               <li>sight is lost suddenly, like a curtain, with no moving edge</li>
               <li>this is the worst headache of your life, or it came on in seconds</li>
+              <li>you have never had an aura before, or this one has lasted more than an hour</li>
             </ul>
-            <p>This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
+            <p>Do not try to tell a stroke from a migraine yourself. This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
           </aside>
 
           <div className="readout" aria-live="polite">
@@ -298,8 +300,10 @@ export default function App() {
         </details>
       </section>
 
+      <Trace />
+
       <section className="below" aria-labelledby="table-title">
-        <h2 id="table-title">The numbers</h2>
+        <h2 id="table-title">The numbers behind Lashley's replay</h2>
         <table>
           <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>
           <tbody>
@@ -323,6 +327,7 @@ export default function App() {
           <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109: 816-824</a>.</li>
           <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>
           <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136: 3589-3595</a>. Cortical speed of 2 to 3 mm per minute.</li>
+          <li>Urgent signs: <a href="https://my.clevelandclinic.org/health/diseases/hemiplegic-migraine" target="_blank" rel="noopener noreferrer">Cleveland Clinic, hemiplegic migraine</a> and <a href="https://www.medicalnewstoday.com/articles/when-is-a-migraine-a-emergency" target="_blank" rel="noopener noreferrer">Medical News Today, when a migraine is an emergency</a>.</li>
         </ul>
       </footer>
     </main>

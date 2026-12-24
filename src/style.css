@@ -150,9 +150,10 @@ table { border-collapse: collapse; width: 100%; max-width: 420px; }
 th, td { text-align: right; padding: 6px 0 6px 14px; border-bottom: 1px solid var(--hair); }
 th { font-weight: 600; font-size: 13px; color: var(--soft); border-bottom-color: var(--ink); }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
-.tangent { max-width: 420px; margin-bottom: 10px; }
-.felt { fill: var(--felt); stroke: var(--hair); }
-.felt-fix { stroke: var(--felt-line); stroke-width: 1.6; fill: none; }
+.felt-fix { stroke: var(--felt-line); stroke-width: 2; fill: none; }
+.felt-line { fill: none; stroke: var(--felt-line); stroke-opacity: 0.5; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.felt-line.live { stroke: var(--accent); stroke-opacity: 1; stroke-width: 3; }
+.felt-guide { fill: none; stroke: var(--felt-line); stroke-width: 1.5; stroke-dasharray: 3 6; }
 footer { font-size: 14px; color: var(--soft); }
 footer h2 { color: var(--ink); }
 footer li { overflow-wrap: anywhere; margin-bottom: 0; }
@@ -203,3 +204,43 @@ footer li { line-height: 1.9; }
 input[type="range"]:focus-visible { outline: none; }
 input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 3px; }
 input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Tracing */
+.held { overflow: hidden; }
+.felt-sheet { position: fixed; inset: 0; z-index: 10; background: var(--felt); color: var(--felt-line); display: flex; flex-direction: column; outline: none; }
+.felt-draw { flex: 1; min-height: 0; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.felt-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(230, 225, 211, 0.25); background: var(--felt); font-size: 14px; }
+.felt-bar span { flex: 1; text-align: center; }
+.felt-bar button { font: 600 14px/1 var(--text); min-height: 44px; min-width: 64px; padding: 0 12px; color: var(--felt-line); background: none; border: 1px solid rgba(230, 225, 211, 0.5); border-radius: 2px; cursor: pointer; }
+.felt-bar button.go { background: var(--felt-line); color: var(--felt); }
+.felt-bar button:disabled { opacity: 0.45; cursor: default; }
+.felt-bar button:focus-visible { outline: 2px solid var(--felt-line); outline-offset: 2px; }
+.play.wide { width: auto; padding: 4px 18px; }
+.play.plain { background: var(--paper); color: var(--ink); }
+.try { border: 1px solid var(--ink); padding: 12px 14px 14px; }
+.below .try p { margin-bottom: 10px; }
+.below .setup { list-style: none; margin: 0 0 16px; padding: 0; }
+.below .setup li { padding: 12px 0 8px; margin: 0; border-top: 1px solid var(--hair); }
+.card { display: grid; place-items: center; max-width: 100%; height: 72px; margin: 10px 0 0; border: 1.5px solid var(--ink); border-bottom-style: dashed; border-radius: 10px 10px 0 0; font-size: 13px; color: var(--soft); }
+.setup input[type="range"] { max-width: 420px; display: block; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { padding: 0; }
+.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 24px; }
+.pick input { width: 20px; height: 20px; accent-color: var(--ink); }
+.below .small { font-size: 14px; color: var(--soft); margin-top: 10px; }
+.out { scroll-margin-top: 12px; }
+.answer { border-top: 1px solid var(--ink); margin-top: 24px; padding-top: 4px; }
+.answer ul { margin: 14px 0; }
+.below .big { margin-bottom: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 520px; margin-bottom: 14px; }
+.below .pair figure { margin: 0; }
+.pair svg { border: 1px solid var(--ink); }
+.pair .front { stroke-width: 1.3; }
+.pair .front.live { stroke-width: 1.8; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+@media print {
+  :root { --paper: #fff; --ink: #000; --soft: #333; --hair: #999; }
+  .has-own main > :not(.trace), .no-print { display: none !important; }
+  .has-own .answer { border: 0; margin: 0; }
+}

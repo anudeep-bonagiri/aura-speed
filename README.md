@@ -6,7 +6,9 @@ For people who get migraine aura: see the slow wave that crosses the visual cort
 
 ## What runs today
 
-One screen. It replays five timed drawings that Karl Lashley made of his own migraine aura in 1941, as redrawn in Dahlem and Hadjikhani 2009 (open access, CC BY). Each edge is mapped from the visual field onto a flat model of the primary visual cortex with `w = 17.3 * log(z / 0.75 + 1)`. The page then fits a straight line of cortical distance against time.
+Live at https://anudeepb.tech/hackathon/neuroquest
+
+**The replay.** Five timed drawings that Karl Lashley made of his own migraine aura in 1941, as redrawn in Dahlem and Hadjikhani 2009 (open access, CC BY). Each edge is mapped from the visual field onto a flat model of the primary visual cortex with `w = 17.3 * log(z / 0.75 + 1)`. The page then fits a straight line of cortical distance against time.
 
 Result of `npm run spike` on the digitised outlines:
 
@@ -18,19 +20,21 @@ Result of `npm run spike` on the digitised outlines:
 
 The full recorded run is in docs/PROOF.md.
 
+**The tracing sheet.** Size the screen with a bank card, set how far away your eyes are, then look at a cross and draw the edge each time it moves. Every line is timed. The page turns the lines into degrees at the eye, puts them through the same map and gives a speed with its range, or says why it cannot. The result prints as one page for a doctor. With no aura to draw, practice mode has you trace Lashley's five edges instead.
+
 ## Where to look in the code
 
 - [src/lib/aura.js](src/lib/aura.js): the map from the visual field to the cortex, the line fit and the jitter test
 - [src/Chart.jsx](src/Chart.jsx): the chart that unfolds from one to the other
 - [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
 - [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
-- [src/lib/aura.test.js](src/lib/aura.test.js): the tests
+- [src/lib/trace.js](src/lib/trace.js): hand-drawn lines on glass to degrees at the eye
+- [src/Trace.jsx](src/Trace.jsx): the tracing sheet and its result
+- [src/lib/aura.test.js](src/lib/aura.test.js) and [src/lib/trace.test.js](src/lib/trace.test.js): the tests. One puts Lashley's edges on a screen in pixels and checks that his speed comes back
 
 ## Not built yet
 
-- Tracing your own aura.
 - A second published aura series.
-- The one-page summary for a doctor.
 
 ## Limits
 
@@ -38,6 +42,7 @@ The full recorded run is in docs/PROOF.md.
 - Only the part of each edge where all five outlines are clearly separate was measured (polar angles -58 to -22 degrees).
 - The map is a flat, average model of V1. The constants A = 17.3 and E2 = 0.75 are the ones used by Dahlem and Hadjikhani 2009, who attribute them to Horton and Hoyt 1991. We have not checked them against the 1991 paper.
 - The jitter test moves each point on its own. An error shared by a whole outline is not tested.
+- Nobody has used the tracing sheet during a real aura yet. The 1 degree allowance for an unsteady hand is a guess, and a phone held at 30 cm only reaches about 11 degrees to the side.
 - This is a teaching and self-measurement tool. It is not a diagnosis and it stores nothing.
 
 ## Run it
@@ -63,3 +68,7 @@ python3 -m venv .venv && .venv/bin/pip install numpy pillow scipy
 - Horton JC, Hoyt WF (1991). The representation of the visual field in human striate cortex. Arch Ophthalmol 109: 816-824. https://doi.org/10.1001/archopht.1991.01080060080030
 - Dougherty RF et al. (2003). Visual field representations and locations of visual areas V1/2/3 in human visual cortex. J Vis 3(10): 586-598. https://doi.org/10.1167/3.10.1
 - Hansen JM et al. (2013). Distinctive anatomical and physiological features of migraine aura revealed by 18 years of recording. Brain 136: 3589-3595. https://doi.org/10.1093/brain/awt309
+
+## How it was built
+
+Built by one student with Claude (Anthropic) as a coding and writing assistant. The tests, the proof script and the sources above are there so the numbers can be checked without trusting either.
