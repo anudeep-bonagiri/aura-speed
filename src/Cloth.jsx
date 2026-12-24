@@ -10,7 +10,12 @@ const DISPLAY = '"Jost Variable", Futura, "Century Gothic", sans-serif';
 const FRONTS = lashley.fronts;
 const M0 = FRONTS[0].minute, M1 = FRONTS.at(-1).minute;
 const DROP_MS = 700, MIN_MS = 250, PIN_MS = 200, THREAD_MS = 300;
-const ARRIVE_MS = DROP_MS + (M1 - M0) * MIN_MS + PIN_MS + THREAD_MS + 900;
+const END_MS = DROP_MS + (M1 - M0) * MIN_MS + PIN_MS + THREAD_MS; // the playhead stops here: every edge pinned
+const ARRIVE_MS = END_MS + 900;
+// The playhead in ms and the stopwatch minute are two readings of the same clock.
+const minuteAt = (t) => (t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS));
+const timeAt = (m) => (m < M0 ? (DROP_MS * m) / M0 : DROP_MS + (m - M0) * MIN_MS);
+const LOW = Math.max(...FRONTS.flatMap((fr) => fr.points.map((q) => -q.ecc_deg * Math.sin((q.az_deg * Math.PI) / 180)))); // lowest pin, degrees under the cross
 const HEM = 170; // height of the strip under the hem, where the cord hangs
 const PULL = 88; // px of cord travel from eye to cortex
 const RUN_S = 10;
@@ -44,24 +49,27 @@ function layout(W, H) {
   const hem = H - HEM;
   if (W >= 760) {
     const fx = Math.round(W * 0.28), fy = Math.round(H * 0.38);
-    const kF = Math.min((hem - 36 - fy) / 13.2, (W - fx - 40) / MAX_ECC);
-    const cy = Math.round((hem + 24) / 2);
-    const kC = Math.min((hem - 14 - cy) / 27.2, (W - 372 - fx) / 57.4);
-    const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(40, W * 0.03, (52.4 * kC) / 13.9) / kC; // the whole sentence stays on the map
+    // Every edge and its minute label stays above the hem
+    const kF = Math.min((hem - 34 - fy) / LOW, (W - fx - 40) / MAX_ECC);
+    // The cortex map and its 10 mm bar stay under the name and safety line
+    const cy = Math.round((hem + 80) / 2);
+    const kC = Math.min((hem - 14 - cy) / 27.2, (cy - 95) / 27.4, (W - 40 - fx) / 57.4);
+    const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(34 / kC, 4.6);
     return {
       W, H, hem, wide: true, fx, fy, kF, cx: fx, cy, kC,
-      s1: { lines: ["The zigzag speeds up."], em: e1, x: 0.2, y: [(fy - 84) / kF] },
-      s2: { lines: ["The wave underneath does not."], em: e2, x: 4, y: [0.9 * e2] },
+      s1: { lines: ["The zigzag speeds up."], em: e1, x: 0.2, y: [(fy - 128) / kF] },
+      // Three short lines that start 32 mm out, so the first word is readable at the eye end too
+      s2: { lines: ["The wave", "underneath", "does not."], em: e2, x: 32, y: [3.3 * e2, 2.1 * e2, 0.9 * e2] },
     };
   }
-  const fx = 24, fy = Math.round(H * 0.35);
-  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 160 - fy) / 12.8);
+  const fx = 24, fy = Math.round(H * 0.34);
+  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 156 - fy) / LOW);
   const kC = Math.min((W - fx - 12) / 57.4, (fy - 108) / 27.2);
   const e1 = Math.min(40, W * 0.103) / kF, e2 = Math.min(28, W * 0.072) / kC;
-  const top = (fy - 62) / kF;
+  const head = 146, top = (fy - head) / kF;
   return {
     W, H, hem, wide: false, fx, fy, kF, cx: fx, cy: fy - 16, kC,
-    plain: { x: fx + 3, y: 62 + 2.0 * e1 * kF },
+    plain: { x: fx + 3, y: head + 2.0 * e1 * kF },
     s1: { lines: ["The zigzag", "speeds up."], em: e1, x: 0.2, y: [top, top - 1.16 * e1] },
     s2: { lines: ["The wave underneath", "does not."], em: e2, x: 3, y: [2.2 * e2, 0.95 * e2] },
   };
@@ -93,7 +101,9 @@ function letters(ctx, spec, home) {
   return out;
 }
 
-function sew(ctx, list, L, f, dpr) {
+function sew(ctx, list, L, f, dpr, alpha = 1) {
+  if (alpha <= 0) return;
+  ctx.globalAlpha = alpha;
   ctx.fillStyle = INK;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -113,11 +123,12 @@ function sew(ctx, list, L, f, dpr) {
     else ctx.fillText(g.ch, 0, 33);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1;
 }
 
-function draw(S, now) {
+function draw(S) {
   const { ctx, L, dpr } = S;
-  const f = S.f.x, t = now - S.start;
+  const f = S.f.x, t = S.t;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, L.W, L.H);
@@ -142,14 +153,15 @@ function draw(S, now) {
   ctx.strokeStyle = STITCH;
   ctx.setLineDash([]);
   ctx.lineWidth = 0.7;
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = 0.25;
   for (const r of RINGS) if (!MAJOR.includes(r.e)) { line(ctx, r.p, L, f); ctx.stroke(); }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.5;
   ctx.lineWidth = 1.3;
   ctx.setLineDash([5, 3.5]);
   for (const r of RINGS) if (MAJOR.includes(r.e)) { line(ctx, r.p, L, f); ctx.stroke(); }
   for (const s of SPOKES) { line(ctx, s, L, f); ctx.stroke(); }
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 
   ctx.font = `500 13px ${DISPLAY}`;
   ctx.fillStyle = INK;
@@ -159,6 +171,18 @@ function draw(S, now) {
     ctx.textAlign = r.e === 1 ? "left" : "right";
     ctx.globalAlpha = r.e === 15 ? 1 - clamp(f * 1.6) * 0.999 : r.e === 1 ? 0.85 * clamp(f * 2 - 0.6) : 0.85;
     ctx.fillText(`${r.e}°`, r.e === 1 ? x + 3 : x - 4, y + 15);
+  }
+  // What the degrees measure. It belongs to the eye end and fades as the cloth is pulled.
+  const eyeEnd = 1 - clamp(f * 2.5);
+  if (eyeEnd > 0) {
+    const r = RING_AT.at(-1).p;
+    ctx.font = `400 12.5px "Atkinson Hyperlegible Next", sans-serif`;
+    ctx.textAlign = "right";
+    ctx.globalAlpha = eyeEnd;
+    ctx.strokeStyle = PAPER;
+    ctx.lineWidth = 6;
+    ctx.strokeText("degrees from the centre of your gaze", bx(r, 0, L, f) - 4, by(r, 0, L, f) + 32);
+    ctx.fillText("degrees from the centre of your gaze", bx(r, 0, L, f) - 4, by(r, 0, L, f) + 32);
   }
   ctx.globalAlpha = 1;
 
@@ -171,10 +195,10 @@ function draw(S, now) {
   ctx.stroke();
 
   // Both sentences, each straight in its own sheet
-  if (S.g1) { sew(ctx, S.g1, L, f, dpr); sew(ctx, S.g2, L, f, dpr); }
-  // On a phone the squeezed sentence is too small to read at the eye end, so the same words
-  // are also chalked straight under the headline. They fade as the squeezed ones pull straight.
+  // On a phone the squeezed sentence is too small to read at the eye end, so there the words are
+  // chalked straight under the headline instead. Pulling the cord fades that line into the stretched one.
   const plainly = L.plain ? 1 - clamp(f * 2.5) : 0;
+  if (S.g1) { sew(ctx, S.g1, L, f, dpr, 1 - 0.65 * clamp(f)); sew(ctx, S.g2, L, f, dpr, 1 - plainly); } // the crumpled first sentence steps back
   if (plainly > 0) {
     const words = "The wave underneath does not.";
     ctx.font = `500 24px ${DISPLAY}`;
@@ -192,8 +216,8 @@ function draw(S, now) {
 
   // Lashley's whole path as a faint chalk line, there from the first frame, so the cloth is never empty
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
-  ctx.globalAlpha = 0.3;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.62;
   for (const p of PINS) { line(ctx, p, L, f); ctx.stroke(); }
   ctx.globalAlpha = 1;
 
@@ -204,7 +228,7 @@ function draw(S, now) {
     const at = t - DROP_MS - (fr.minute - M0) * MIN_MS;
     if (at < 0) return;
     const p = PINS[i], n = p.length / 4;
-    const landed = clamp(at / PIN_MS), wound = clamp((at - PIN_MS) / THREAD_MS);
+    const landed = S.settled ? 1 : clamp(at / PIN_MS), wound = S.settled ? 1 : clamp((at - PIN_MS) / THREAD_MS);
     const col = i === live ? ACCENT : INK;
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
@@ -218,17 +242,33 @@ function draw(S, now) {
       ctx.arc(bx(p, j * 4, L, f), by(p, j * 4, L, f), rad * (2 - k), 0, 6.2832);
       ctx.fill();
     }
-    if (wound >= 1) {
-      ctx.fillStyle = INK;
-      ctx.textAlign = "center";
-      ctx.font = `500 ${L.wide ? 19 : 16}px ${DISPLAY}`;
-      ctx.strokeStyle = PAPER;
-      ctx.lineWidth = 5;
-      const x = bx(CHALK[i], 0, L, f), y = by(CHALK[i], 0, L, f) + 6;
-      ctx.strokeText(String(fr.minute), x, y);
-      ctx.fillText(String(fr.minute), x, y);
-    }
   });
+
+  // Every edge carries its minute from the first frame. At the eye end the label hangs past the
+  // lower end of the edge; as the cloth is pulled it slides inside the band, where there is room.
+  const inside = clamp((f - 0.25) / 0.4);
+  const tags = FRONTS.map((fr, i) => {
+    const p = PINS[i];
+    const x0 = bx(p, 0, L, f), y0 = by(p, 0, L, f), dx = x0 - bx(p, 4, L, f), dy = y0 - by(p, 4, L, f), d = Math.hypot(dx, dy) || 1;
+    return {
+      x: (x0 + (dx / d) * 17) * (1 - inside) + bx(CHALK[i], 0, L, f) * inside,
+      y: (y0 + (dy / d) * 17 + 5) * (1 - inside) + (by(CHALK[i], 0, L, f) + 6) * inside,
+    };
+  });
+  let room = 1e9;
+  for (let i = 1; i < tags.length; i++) room = Math.min(room, Math.hypot(tags[i].x - tags[i - 1].x, tags[i].y - tags[i - 1].y));
+  ctx.textAlign = "center";
+  ctx.font = `500 ${L.wide ? 17 : 14}px ${DISPLAY}`;
+  ctx.strokeStyle = PAPER;
+  ctx.lineWidth = 5;
+  FRONTS.forEach((fr, i) => {
+    const text = room >= (L.wide ? 70 : 40) || i === FRONTS.length - 1 ? `${fr.minute} min` : String(fr.minute);
+    ctx.fillStyle = i === live ? ACCENT : INK;
+    ctx.globalAlpha = t >= DROP_MS + (fr.minute - M0) * MIN_MS ? 1 : 0.7;
+    ctx.strokeText(text, tags[i].x, tags[i].y);
+    ctx.fillText(text, tags[i].x, tags[i].y);
+  });
+  ctx.globalAlpha = 1;
 
   // The visitor's own hollow pins
   ctx.strokeStyle = INK;
@@ -276,7 +316,7 @@ function draw(S, now) {
   // The hem, sagging a little under the pull
   ctx.strokeStyle = STITCH;
   ctx.lineWidth = 1.3;
-  ctx.setLineDash([6, 4]);
+  ctx.setLineDash([5, 3.5]);
   for (const o of [0, 5]) {
     ctx.beginPath();
     ctx.moveTo(0, L.hem + o);
@@ -318,7 +358,7 @@ function Tape({ r, jit, box }) {
 
 export default function Cloth({ r, jit, fold, onFold, reduced }) {
   const stage = useRef(null), canvas = useRef(null), cord = useRef(null), string = useRef(null), toggle = useRef(null);
-  const counter = useRef(null), hand = useRef(null), watchText = useRef(null), tape = useRef(null);
+  const counter = useRef(null), hand = useRef(null), watchText = useRef(null), tape = useRef(null), scrub = useRef(null);
   const S = useRef(null);
   const audio = useRef(null);
   const [sound, setSound] = useState(false);
@@ -326,6 +366,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
   const [end, setEnd] = useState("eye");
   const [goal, setGoal] = useState(fold);
   const [pulled, setPulled] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [wand, setWand] = useState({ mode: "off" });
   const soundRef = useRef(false), reducedRef = useRef(reduced), wandUI = useRef(setWand);
   soundRef.current = sound;
@@ -349,6 +390,8 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
     const st = (S.current = {
       ctx, dpr: 1, L: null, g1: null, g2: null, raf: 0, last: 0, shown: -1, end: "", pulled: false,
       start: reducedRef.current ? -1e9 : performance.now(),
+      // The playhead. It runs once on arrival, then only when Play or the stopwatch is pressed, or the slider is moved.
+      t: reducedRef.current ? END_MS : 0, playing: !reducedRef.current, settled: reducedRef.current, playShown: null,
       f: { x: fold, v: 0, target: fold, moving: false },
       wand: { mode: "off", pins: [], pos: null, t0: 0, next: 1, from: null },
     });
@@ -384,6 +427,10 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       const dt = Math.min(0.032, (now - st.last) / 1000 || 0.016);
       st.last = now;
       const s = st.f, w = st.wand;
+      if (st.playing) {
+        st.t += dt * 1000;
+        if (st.t >= END_MS) { st.t = END_MS; st.playing = false; }
+      }
       if (reducedRef.current) { s.x = s.target; s.v = 0; }
       else {
         // Stiff spring: about 350 ms to settle, a little overshoot
@@ -405,10 +452,10 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         if (w.next > RUN_S) finish();
       }
 
-      draw(st, now);
+      draw(st);
 
       // Things that sit on the cloth as plain elements
-      const fc = clamp(s.x), t = now - st.start, sagging = clamp(s.x, -0.2, 1.2);
+      const fc = clamp(s.x), t = now - st.start, sagging = clamp(s.x, -0.2, 1.2); // t: wall time since arrival, for the cord's one sway
       const sway = t > DROP_MS && t < ARRIVE_MS ? 7 * Math.sin((t - DROP_MS) / 150) * Math.exp(-(t - DROP_MS) / 420) : 0;
       cord.current.style.transform = `translateY(${sagging * 9}px) rotate(${sway.toFixed(2)}deg)`;
       string.current.style.transform = `scaleY(${(26 + sagging * PULL) / 26})`;
@@ -418,17 +465,22 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       const text = `${f2(ratio(fc))}×`;
       if (counter.current.textContent !== text) counter.current.textContent = text;
       tape.current.style.opacity = w.mode === "off" ? clamp((fc - 0.62) / 0.38) : 0;
-      const minute = w.mode === "run" ? (now - w.t0) / 1000 : t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS);
+      const at = minuteAt(st.t);
+      const minute = w.mode === "run" ? (now - w.t0) / 1000 : at;
       hand.current.setAttribute("transform", `rotate(${(minute * (w.mode === "run" ? 36 : 6)).toFixed(1)} 30 36)`);
       const say = w.mode === "run" ? `${Math.min(RUN_S, Math.floor(minute))} s of ${RUN_S}` : `Minute ${Math.floor(minute)} of ${M1}`;
       if (watchText.current.textContent !== say) watchText.current.textContent = say;
-      const n = FRONTS.filter((fr) => t >= DROP_MS + (fr.minute - M0) * MIN_MS).length;
+      const mark = at.toFixed(1);
+      if (scrub.current.value !== mark) scrub.current.value = mark;
+      if (scrub.current.getAttribute("aria-valuetext") !== `Minute ${Math.floor(at)} of ${M1}`) scrub.current.setAttribute("aria-valuetext", `Minute ${Math.floor(at)} of ${M1}`);
+      if (st.playing !== st.playShown) { st.playShown = st.playing; setPlaying(st.playing); }
+      const n = FRONTS.filter((fr) => st.t >= DROP_MS + (fr.minute - M0) * MIN_MS).length;
       if (n !== st.shown) { st.shown = n; setShown(n); }
       const e = fc < 0.04 ? "eye" : fc > 0.96 ? "cortex" : "mid";
       if (e !== st.end) { st.end = e; setEnd(e); }
       if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
 
-      if (s.x !== s.target || t < ARRIVE_MS || w.mode === "run") st.raf = requestAnimationFrame(frame);
+      if (s.x !== s.target || t < ARRIVE_MS || st.playing || w.mode === "run") st.raf = requestAnimationFrame(frame);
     };
     st.kick = () => { if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(frame); } };
     st.finish = finish;
@@ -555,7 +607,15 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
     setWand({ mode: "off" });
     st.kick();
   };
-  const replay = () => { const st = S.current; if (reducedRef.current) return; st.start = performance.now() - DROP_MS; st.kick(); };
+  // The clock: Play runs the minutes once and stops at 15. The slider holds any minute still.
+  const run = (from) => { const st = S.current; st.t = from; st.settled = reducedRef.current; st.playing = true; st.kick(); };
+  const replay = () => run(DROP_MS);
+  const playPause = () => {
+    const st = S.current;
+    if (st.playing) { st.playing = false; st.settled = true; st.kick(); }
+    else run(st.t >= timeAt(M1) ? 0 : st.t);
+  };
+  const seek = (e) => { const st = S.current; st.t = timeAt(Number(e.target.value)); st.playing = false; st.settled = true; st.kick(); };
   const flipSound = () => {
     if (!sound && !audio.current) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio.current = new AC(); }
     audio.current?.resume?.();
@@ -575,8 +635,15 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         <p id="vf-title" className="sr">Visual field, right half. The edge of the aura at each drawn time.</p>
         <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
 
+        <div className="mast">
+          <p className="name"><b>Aura Speed:</b> how a migraine aura moves across your vision</p>
+          <p className="safe">Not a diagnosis. Face droop, weak arm, slurred speech: call emergency services. <a href="#urgent-title">Full list</a></p>
+        </div>
+
         <div className="clock">
-          <button type="button" className="switch" aria-pressed={sound} onClick={flipSound}>Ticking sound: {sound ? "on" : "off"}</button>
+          <button type="button" className="switch" role="switch" aria-checked={sound} onClick={flipSound}>
+            Ticking sound <span className="track" aria-hidden="true"><span className="knob" /></span> <span className="state">{sound ? "on" : "off"}</span>
+          </button>
           <button type="button" className="watch" onClick={replay} aria-label="Stopwatch. Replay the minutes">
             <svg viewBox="0 0 60 66" aria-hidden="true">
               <path className="w-line" d="M 30 10 V 4 M 24 4 H 36" />
@@ -592,9 +659,9 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
         <p className="counter">
           <span className="x" ref={counter}>{f2(fold ? r.ratioMm : r.ratioDeg)}×</span>
           <span className="what">
-            {end === "eye" && <>faster at the end than at the start, in what you see. On the brain's surface it is {f2(r.ratioMm)}×: about {r.slope.toFixed(1)} mm per minute from first drawing to last.</>}
+            {end === "eye" && <>faster late than early in what you see, over all five drawings (minutes {M0} to {M1}). On the brain's surface: {f2(r.ratioMm)}×, about {r.slope.toFixed(1)} mm per minute ({r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} across brain sizes).</>}
             {end === "mid" && <>late speed over early speed, part way between what you see and the brain's surface.</>}
-            {end === "cortex" && <>late speed over early speed on the brain's surface: about {r.slope.toFixed(1)} mm per minute from first drawing to last. In what you see it was {f2(r.ratioDeg)}×.</>}
+            {end === "cortex" && <>late speed over early speed on the brain's surface, over all five drawings: about {r.slope.toFixed(1)} mm per minute. In what you see it was {f2(r.ratioDeg)}×.</>}
           </span>
         </p>
 
@@ -604,10 +671,12 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           {wand.mode === "off" && (
             <>
               <p>
-                Karl Lashley timed his own migraine aura in 1941. Pull the cord to stretch his drawing onto a map of the
-                visual cortex: about {r.slope.toFixed(1)} mm per minute, or {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} depending on how big your V1 is.
+                Karl Lashley drew the edge of his own migraine aura in 1941 and wrote the minute beside each line.{" "}
+                <span className="sw" aria-hidden="true" /> Blue marks the edge at the stopwatch minute.
               </p>
-              <p className="tag"><b>Aura Speed.</b> A teaching tool, not a diagnosis. <a className="help" href="#urgent-title">When to get urgent help</a></p>
+              <p className="more">
+                Pulled, the cloth is a flat map of V1, the first part of the brain's surface to receive what the eyes see.
+              </p>
             </>
           )}
           {wand.mode !== "off" && (
@@ -633,6 +702,13 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           )}
         </div>
 
+        <div className="scrub">
+          <button type="button" className="chip go" onClick={playPause}>{playing ? "Pause" : "Play"}</button>
+          <span aria-hidden="true">0</span>
+          <input ref={scrub} type="range" min="0" max={M1} step="0.1" defaultValue={M1} onChange={seek} aria-label={`Minute of the aura, 0 to ${M1}`} />
+          <span aria-hidden="true">{M1} min</span>
+        </div>
+
         <div
           id="fold" ref={cord} className="cord" role="slider" tabIndex={0}
           aria-label="Pull the cord: eye to brain" aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(goal * 100)}
@@ -643,7 +719,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
           <span className={goal < 0.5 ? "toggle down" : "toggle"} ref={toggle} />
         </div>
         <div className="beside">
-          <span className="chalk">{goal < 0.5 ? "Pull the cord" : "Tap the cord to let go"}</span>
+          <button type="button" className={goal < 0.5 ? "chip pull" : "chip"} onClick={flip}>{goal < 0.5 ? <>Pull the cord: <span>map onto the brain</span></> : "Let the cord go"}</button>
           {pulled && wand.mode === "off" && <button type="button" className="chip turn" onClick={takeWand}>Your turn</button>}
           <a className="chip own" href="#trace">Trace your own aura</a>
         </div>
