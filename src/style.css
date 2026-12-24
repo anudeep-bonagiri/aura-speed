@@ -104,6 +104,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 
 .cord { position: absolute; left: calc(50% - 32px); top: var(--hem, 55%); width: 64px; height: 166px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -9px; }
 .cord:active { cursor: grabbing; }
+.cord:focus-visible { outline-offset: -6px; }
 .string { position: absolute; left: 31px; top: 3px; width: 2px; height: 26px; background: var(--ink); transform-origin: 50% 0; }
 .toggle { position: absolute; left: 22px; top: 31px; width: 20px; height: 36px; border-radius: 9px 9px 10px 10px / 26px 26px 10px 10px; background: var(--ink); }
 .toggle::before { content: ""; position: absolute; left: 6px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
