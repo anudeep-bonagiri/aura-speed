@@ -1,0 +1,90 @@
+// Core maths for Aura Speed. No DOM in this file, so it is tested directly.
+// Map: w = A * log(z / E2 + 1), z = visual field position in degrees as a complex number.
+// Constants as used by Dahlem and Hadjikhani 2009, attributed to Horton and Hoyt 1991.
+export const A = 17.3;
+export const E2 = 0.75;
+// V1 surface area varies by about a factor of 2.5 between people (Dougherty et al. 2003).
+// Lengths on the cortex scale with the square root of area.
+export const V1_AREA_FACTOR = 2.5;
+
+const rad = (d) => (d * Math.PI) / 180;
+
+// Visual field point (eccentricity and polar angle in degrees) to flat cortex x, y in mm.
+export function toCortex(ecc, az) {
+  const re = (ecc * Math.cos(rad(az))) / E2 + 1;
+  const im = (ecc * Math.sin(rad(az))) / E2;
+  return { x: A * Math.log(Math.hypot(re, im)), y: A * Math.atan2(im, re) };
+}
+
+// Distance in mm from the foveal end of V1 to (ecc, az), along the line of constant polar angle.
+export function cortexMm(ecc, az) {
+  const c = Math.cos(rad(az));
+  const s = Math.abs(Math.sin(rad(az)));
+  if (s < 1e-9) return A * Math.log(ecc / E2 + 1);
+  return A * (Math.asinh((ecc + E2 * c) / (E2 * s)) - Math.asinh(c / s));
+}
+
+export function fitLine(xs, ys) {
+  const n = xs.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxx = 0, sxy = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxx += (xs[i] - mx) ** 2;
+    sxy += (xs[i] - mx) * (ys[i] - my);
+    syy += (ys[i] - my) ** 2;
+  }
+  const slope = sxy / sxx;
+  return { slope, intercept: my - slope * mx, r2: (sxy * sxy) / (sxx * syy) };
+}
+
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+
+// fronts: [{ minute, points: [{ az_deg, ecc_deg }] }], same polar angles in every front.
+// jitter (degrees) and rand are used only by the tracing-jitter test.
+export function analyse(fronts, jitter = 0, rand = null) {
+  const t = fronts.map((f) => f.minute);
+  const ecc = fronts.map((f) => f.points.map((p) => p.ecc_deg + (rand ? (rand() * 2 - 1) * jitter : 0)));
+  const az = fronts[0].points.map((p) => p.az_deg);
+  const mm = ecc.map((row) => row.map((e, j) => cortexMm(Math.max(e, 0.01), az[j])));
+  const deg = ecc.map(mean);
+  const mmMean = mm.map(mean);
+  const mid = Math.floor(t.length / 2);
+  const lateOverEarly = (y) =>
+    (y[y.length - 1] - y[mid]) / (t[t.length - 1] - t[mid]) / ((y[mid] - y[0]) / (t[mid] - t[0]));
+  const line = fitLine(t, mmMean);
+  const k = Math.pow(V1_AREA_FACTOR, 0.25);
+  return {
+    t, deg, mm: mmMean, ...line,
+    r2Deg: fitLine(t, deg).r2,
+    perAngle: az.map((_, j) => fitLine(t, mm.map((row) => row[j])).slope),
+    ratioDeg: lateOverEarly(deg),
+    ratioMm: lateOverEarly(mmMean),
+    v1Band: [line.slope / k, line.slope * k],
+  };
+}
+
+// Small seeded random number generator so the jitter test gives the same answer every time.
+export function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Nudge every traced point by up to +/- jitter degrees, many times. Returns the 95% range of the slope.
+export function jitterTest(fronts, jitter = 0.5, runs = 1000, seed = 1941) {
+  const rand = seeded(seed);
+  const slopes = [];
+  let minR2 = 1;
+  for (let i = 0; i < runs; i++) {
+    const r = analyse(fronts, jitter, rand);
+    slopes.push(r.slope);
+    minR2 = Math.min(minR2, r.r2);
+  }
+  slopes.sort((p, q) => p - q);
+  return { low: slopes[Math.floor(runs * 0.025)], high: slopes[Math.ceil(runs * 0.975) - 1], minR2 };
+}

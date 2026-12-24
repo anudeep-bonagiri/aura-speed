@@ -1,0 +1,72 @@
+import { describe, it, expect } from "vitest";
+import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest } from "./aura.js";
+import lashley from "../data/lashley1941.json";
+
+describe("retinotopic map", () => {
+  it("puts fixation at the origin", () => {
+    expect(toCortex(0, 0)).toEqual({ x: 0, y: 0 });
+    expect(cortexMm(0, -40)).toBeCloseTo(0, 9);
+  });
+  it("matches A*ln(ecc/E2+1) on the horizontal meridian", () => {
+    for (const e of [1, 5, 10, 15]) {
+      expect(toCortex(e, 0).x).toBeCloseTo(A * Math.log(e / E2 + 1), 9);
+      expect(cortexMm(e, 0)).toBeCloseTo(A * Math.log(e / E2 + 1), 9);
+    }
+    // Grid positions read off Figure 1(b) of Dahlem and Hadjikhani 2009: 5 deg near 35 mm, 15 deg near 52 mm.
+    expect(toCortex(5, 0).x).toBeGreaterThan(34);
+    expect(toCortex(5, 0).x).toBeLessThan(36);
+    expect(toCortex(15, 0).x).toBeGreaterThan(51);
+    expect(toCortex(15, 0).x).toBeLessThan(54);
+  });
+  it("path length along a polar angle agrees with summing small steps on the map", () => {
+    let sum = 0, prev = toCortex(0, -40);
+    for (let i = 1; i <= 20000; i++) {
+      const p = toCortex((10 * i) / 20000, -40);
+      sum += Math.hypot(p.x - prev.x, p.y - prev.y);
+      prev = p;
+    }
+    expect(cortexMm(10, -40)).toBeCloseTo(sum, 3);
+  });
+  it("mirrors the upper and lower field", () => {
+    expect(toCortex(4, 30).y).toBeCloseTo(-toCortex(4, -30).y, 9);
+  });
+});
+
+describe("line fit", () => {
+  it("recovers an exact line", () => {
+    const f = fitLine([1, 2, 3, 4], [5, 8, 11, 14]);
+    expect(f.slope).toBeCloseTo(3, 9);
+    expect(f.intercept).toBeCloseTo(2, 9);
+    expect(f.r2).toBeCloseTo(1, 9);
+  });
+});
+
+describe("Lashley 1941 outlines", () => {
+  const r = analyse(lashley.fronts);
+  it("has five timed outlines on the same polar angles", () => {
+    expect(r.t).toEqual([5, 7, 9, 11, 15]);
+    const n = lashley.fronts[0].points.length;
+    for (const f of lashley.fronts) expect(f.points.length).toBe(n);
+  });
+  it("gives the same numbers as the Python spike", () => {
+    expect(r.slope).toBeCloseTo(2.69, 2);
+    expect(r.r2).toBeCloseTo(0.982, 3);
+    expect(r.ratioDeg).toBeCloseTo(2.26, 2);
+    expect(r.ratioMm).toBeCloseTo(1.02, 2);
+    expect(r.v1Band[0]).toBeCloseTo(2.14, 2);
+    expect(r.v1Band[1]).toBeCloseTo(3.39, 2);
+  });
+  it("speeds up in the visual field but not on the cortex", () => {
+    expect(r.ratioDeg).toBeGreaterThan(2);
+    expect(Math.abs(r.ratioMm - 1)).toBeLessThan(0.2);
+  });
+  it("moves less under tracing jitter than across V1 sizes", () => {
+    const j = jitterTest(lashley.fronts, 0.5, 500);
+    expect(j.high - j.low).toBeLessThan(r.v1Band[1] - r.v1Band[0]);
+    expect(j.low).toBeGreaterThan(2);
+    expect(j.high).toBeLessThan(5);
+  });
+  it("gives the same jitter result on every run", () => {
+    expect(jitterTest(lashley.fronts, 0.5, 200)).toEqual(jitterTest(lashley.fronts, 0.5, 200));
+  });
+});
