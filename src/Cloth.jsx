@@ -641,7 +641,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced, onPractice }) {
         <span className="sr" role="status">{shown ? `minute ${live.minute}, edge ${shown} of ${FRONTS.length}` : ""}</span>
 
         <div className="mast">
-          <h1 id="hook-title" className="name"><b>Aura Speed.</b> <a href="#trace">Trace your zigzag</a>, pull the cord, see the wave's speed in mm per minute.</h1>
+          <h1 id="hook-title" className="name"><b>Aura Speed.</b> <a href="#trace">Trace your zigzag</a> and time the wave behind it.</h1>
           <p className="safe">Not a diagnosis. Face droop, weak arm, slurred speech: call emergency services. <a href="#urgent-title">Full list</a></p>
         </div>
 
@@ -682,8 +682,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced, onPractice }) {
           {wand.mode === "off" && (
             <>
               <p>
-                Karl Lashley drew the edge of his own migraine aura in 1941 and wrote the minute beside each line.{" "}
-                <span className="sw" aria-hidden="true" /> Blue marks the edge at the stopwatch minute.
+                Karl Lashley drew his own migraine aura in 1941.
               </p>
               <p className="more">
                 This flat map is V1, the first part of the brain to receive what the eyes see.
