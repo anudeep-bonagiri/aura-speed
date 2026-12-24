@@ -64,7 +64,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .switch .long { display: none; }
 .switch .state { min-width: 1.6em; text-align: left; font-weight: 600; }
 /* Tracing is what the page is for, so its button is the filled one. Everything else on the hem is outlined. */
-.chip.pull { font: 600 14px/1.2 var(--text); white-space: normal; text-align: left; padding: 6px 11px; min-height: 48px; }
+.chip.pull { font: 600 14px/1.2 var(--text); white-space: normal; text-align: left; padding: 6px 8px; min-height: 48px; }
 .chip.pull span { display: inline-block; }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .chip.turn { font: 500 17px/1 var(--display); padding: 0 16px; }
@@ -75,7 +75,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 /* Both numbers, always. The one that matches the cloth as it is now is lit. */
-.duo { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 10px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 86px; pointer-events: none; }
+.duo { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 10px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 76px; pointer-events: none; }
 .cell { margin: 0; padding-top: 5px; border-top: 3px solid transparent; color: var(--soft); }
 .cell.on { border-top-color: var(--ink); color: var(--ink); }
 .cell .lab { display: block; font: 600 13px/1.2 var(--text); }
@@ -102,14 +102,14 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 /* On a phone the tape needs the room once the cloth is pulled, so the label keeps only its last line */
 @media (max-width: 759px) { .stage:not(.pulled) .label .more, .pulled .label p:first-child { display: none; } .pulled .label .more { margin-top: 0; } }
 
-.cord { position: absolute; left: calc(50% - 32px); top: var(--hem, 55%); width: 64px; height: 166px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -2px; }
+.cord { position: absolute; left: calc(50% - 32px); top: var(--hem, 55%); width: 64px; height: 166px; transform-origin: 50% 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -9px; }
 .cord:active { cursor: grabbing; }
 .string { position: absolute; left: 31px; top: 3px; width: 2px; height: 26px; background: var(--ink); transform-origin: 50% 0; }
 .toggle { position: absolute; left: 22px; top: 31px; width: 20px; height: 36px; border-radius: 9px 9px 10px 10px / 26px 26px 10px 10px; background: var(--ink); }
 .toggle::before { content: ""; position: absolute; left: 6px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 /* A chalked arrow under the handle: this is the thing to pull, and this is the way it goes */
 .toggle.down::after { content: ""; position: absolute; left: 3px; top: 44px; width: 14px; height: 14px; border: solid var(--ink); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0.8); }
-.beside { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 142px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 86px; row-gap: 6px; align-items: start; }
+.beside { position: absolute; left: 12px; right: 12px; top: calc(var(--hem, 55%) + 142px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 76px; row-gap: 6px; align-items: start; }
 .beside .turn { grid-column: 1; }
 
 .tape { position: absolute; left: 8px; width: calc(100% - 16px); top: var(--tape, 60%); opacity: 0; pointer-events: none; }
