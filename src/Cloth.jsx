@@ -339,8 +339,6 @@ function Tape({ r, jit, box }) {
       {lab.map((s) => <text key={s.v} className="tape-note" x={s.x} y="92" textAnchor="middle">{f2(s.v)}</text>)}
       <path className="tape-band" d={`M ${X(2)} 96 v 6 H ${X(3)} v -6`} />
       <path className="tape-pub" d={`M ${X(3)} 95 v 10`} />
-      <text className="tape-note" x="14" y="116">Dashed: V1 size {f2(r.v1Band[0])} to {f2(r.v1Band[1])}. Solid: jitter {f2(jit.low)} to {f2(jit.high)}.</text>
-      <text className="tape-note" x="14" y="130">Ticks: the four steps. Bracket: published 2 to 3, about 3.</text>
     </svg>
   );
 }
@@ -676,10 +674,6 @@ export default function Cloth({ r, jit, fold, onFold, reduced, onPractice }) {
             <Pace k={r.ratioMm} />
             <span className="what">No speed-up: about {r.slope.toFixed(1)} mm per minute.</span>
           </p>
-          <p className="note">
-            Late speed over early speed, minutes {M0} to {M1}. Ticks: ground covered in one early minute, then one late minute.
-            Across brain sizes: {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)}.
-          </p>
         </div>
 
         <Tape r={r} jit={jit} box={tape} />
@@ -692,7 +686,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced, onPractice }) {
                 <span className="sw" aria-hidden="true" /> Blue marks the edge at the stopwatch minute.
               </p>
               <p className="more">
-                Pulled, the cloth is a flat map of V1, the first part of the brain's surface to receive what the eyes see.
+                This flat map is V1, the first part of the brain to receive what the eyes see.
               </p>
             </>
           )}
