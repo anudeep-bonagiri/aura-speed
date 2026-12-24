@@ -44,7 +44,7 @@ function layout(W, H) {
   const hem = H - HEM;
   if (W >= 760) {
     const fx = Math.round(W * 0.28), fy = Math.round(H * 0.38);
-    const kF = Math.min((hem - 22 - fy) / 12.8, (W - fx - 40) / MAX_ECC);
+    const kF = Math.min((hem - 36 - fy) / 13.2, (W - fx - 40) / MAX_ECC);
     const cy = Math.round((hem + 24) / 2);
     const kC = Math.min((hem - 14 - cy) / 27.2, (W - 372 - fx) / 57.4);
     const e1 = Math.min(62, W * 0.047) / kF, e2 = Math.min(40, W * 0.03) / kC;
@@ -343,6 +343,8 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       // The same analyse() that measures Lashley's edges, on ten one-point edges along the thumb's own direction.
       const got = analyse(pins.map((_, i) => ({ minute: i + 1, points: [{ az_deg: az, ecc_deg: ecc[i] }] })));
       st.f.target = 1;
+      setGoal(1);
+      onFold(1);
       wandUI.current({ mode: "done", eye: got.ratioDeg, cortex: got.ratioMm });
     };
 
@@ -393,7 +395,7 @@ export default function Cloth({ r, jit, fold, onFold, reduced }) {
       if (e !== st.end) { st.end = e; setEnd(e); }
       if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
 
-      if (!still || t < ARRIVE_MS || w.mode === "run") st.raf = requestAnimationFrame(frame);
+      if (s.x !== s.target || t < ARRIVE_MS || w.mode === "run") st.raf = requestAnimationFrame(frame);
     };
     st.kick = () => { if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(frame); } };
     st.finish = finish;

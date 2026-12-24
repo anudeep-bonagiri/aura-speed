@@ -25,7 +25,7 @@ The full recorded run is in docs/PROOF.md.
 ## Where to look in the code
 
 - [src/lib/aura.js](src/lib/aura.js): the map from the visual field to the cortex, the line fit and the jitter test
-- [src/Chart.jsx](src/Chart.jsx): the chart that unfolds from one to the other
+- [src/Cloth.jsx](src/Cloth.jsx): the cloth that stretches from one to the other
 - [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
 - [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
 - [src/lib/trace.js](src/lib/trace.js): hand-drawn lines on glass to degrees at the eye
