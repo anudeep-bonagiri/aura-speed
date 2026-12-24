@@ -64,6 +64,17 @@ describe("Lashley 1941 outlines", () => {
     expect(r.ratioDeg).toBeGreaterThan(2);
     expect(Math.abs(r.ratioMm - 1)).toBeLessThan(0.2);
   });
+  it("speeds up in the visual field and not on the cortex wherever the aura is split", () => {
+    expect(r.splits.map((s) => s.minute)).toEqual([7, 9, 11]);
+    [[1.44, 0.62], [2.26, 1.02], [1.36, 0.65]].forEach(([deg, mm], i) => {
+      expect(r.splits[i].deg).toBeCloseTo(deg, 2);
+      expect(r.splits[i].mm).toBeCloseTo(mm, 2);
+    });
+    for (const s of r.splits) {
+      expect(s.deg).toBeGreaterThan(1.3);
+      expect(s.mm).toBeLessThan(1.05);
+    }
+  });
   it("moves less under tracing jitter than across V1 sizes", () => {
     const j = jitterTest(lashley.fronts, 0.5, 500);
     expect(j.high - j.low).toBeLessThan(r.v1Band[1] - r.v1Band[0]);
@@ -72,5 +83,10 @@ describe("Lashley 1941 outlines", () => {
   });
   it("gives the same jitter result on every run", () => {
     expect(jitterTest(lashley.fronts, 0.5, 200)).toEqual(jitterTest(lashley.fronts, 0.5, 200));
+  });
+  it("gives the page's jitter range: the middle 95 percent of 2000 runs", () => {
+    const j = jitterTest(lashley.fronts, 0.5, 2000);
+    expect(j.low).toBeCloseTo(2.64, 2);
+    expect(j.high).toBeCloseTo(2.76, 2);
   });
 });

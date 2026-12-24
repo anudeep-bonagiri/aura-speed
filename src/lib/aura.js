@@ -54,9 +54,9 @@ export function analyse(fronts, jitter = 0, rand = null) {
   const mm = ecc.map((row) => row.map((e, j) => cortexMm(Math.max(e, 0.01), az[j])));
   const deg = ecc.map(mean);
   const mmMean = mm.map(mean);
-  const mid = Math.floor(t.length / 2);
-  const lateOverEarly = (y) =>
-    (y[y.length - 1] - y[mid]) / (t[t.length - 1] - t[mid]) / ((y[mid] - y[0]) / (t[mid] - t[0]));
+  // Late speed over early speed, with the aura cut in two at drawing number m.
+  const lateOverEarly = (y, m = Math.floor(t.length / 2)) =>
+    (y[y.length - 1] - y[m]) / (t[t.length - 1] - t[m]) / ((y[m] - y[0]) / (t[m] - t[0]));
   const line = fitLine(t, mmMean);
   const k = Math.pow(V1_AREA_FACTOR, 0.25);
   return {
@@ -65,6 +65,8 @@ export function analyse(fronts, jitter = 0, rand = null) {
     perAngle: az.map((_, j) => fitLine(t, mm.map((row) => row[j])).slope),
     ratioDeg: lateOverEarly(deg),
     ratioMm: lateOverEarly(mmMean),
+    // The same ratio at every drawing the aura could be cut at, so the headline pair is not a picked one.
+    splits: t.slice(1, -1).map((minute, i) => ({ minute, deg: lateOverEarly(deg, i + 1), mm: lateOverEarly(mmMean, i + 1) })),
     v1Band: [line.slope / k, line.slope * k],
   };
 }
