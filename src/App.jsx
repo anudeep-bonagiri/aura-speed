@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import lashley from "./data/lashley1941.json";
-import { analyse, jitterTest, steps, fitLine, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, BLIND_SPOT_2009, BLIND_SPOT_2021 } from "./lib/aura.js";
+import { analyse, jitterTest, steps, fitLine, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, straightAcross, MAP_2003, BLIND_SPOT_2009, BLIND_SPOT_2021 } from "./lib/aura.js";
 import Cloth, { Tape } from "./Cloth.jsx";
 import Trace from "./Trace.jsx";
 
@@ -94,6 +94,9 @@ export default function App() {
     out: leaveOneOut(lashley.fronts),
     spot: analyse(rescaled(lashley.fronts)).slope,
     steady: steadyControl(lashley.fronts),
+    two: analyse(lashley.fronts, 0, null, MAP_2003),
+    twoSteady: steadyControl(lashley.fronts, MAP_2003),
+    across: straightAcross(lashley.fronts),
   }), []);
   const [f, setF] = useState(0);
   const [ask, setAsk] = useState(0); // counts presses of "Trace it yourself" on the cloth
@@ -171,6 +174,10 @@ export default function App() {
               The map squeezes late steps by itself, so a smaller number on the cortex proves little. The control is a made-up zigzag that crosses
               the visual field at a steady speed: the map turns it into {f2(checks.steady.ratioMm)} at minute 9, further from even than his {f2(r.ratioMm)}.
             </p>
+            <p>
+              <b>A second published map gives {f1(checks.two.slope)}, not {f1(r.slope)}.</b> Dougherty 2003 fitted it to brain scans, and calls one of its two constants not robust.
+              On that map his ratio is {f2(checks.two.ratioMm)} and the control's is {f2(checks.twoSteady.ratioMm)}. So the speed depends on the map. That it does not build up holds on both.
+            </p>
             <h3>What moves the number</h3>
             <table className="splits">
               <thead><tr><th scope="col">If</th><th scope="col">mm per minute</th></tr></thead>
@@ -180,6 +187,8 @@ export default function App() {
                 <tr><td>whole drawings are off by 0.5°, worst case</td><td>{f2(checks.whole.low)} to {f2(checks.whole.high)}</td></tr>
                 <tr><td>one drawing is left out</td><td>{f2(checks.out.low)} to {f2(checks.out.high)}</td></tr>
                 <tr><td>his blind spot sat at {BLIND_SPOT_2021}°, not the {BLIND_SPOT_2009}° the 2009 paper assumes</td><td>{f2(checks.spot)}</td></tr>
+                <tr><td>the map is the one from Dougherty 2003</td><td>{f2(checks.two.slope)}</td></tr>
+                <tr><td>the speed is taken straight across the wave, not out from the centre of sight</td><td>{f2(checks.across)}</td></tr>
                 <tr><td>his V1 was small or large, a 2.5 fold spread in area</td><td>{f2(r.v1Band[0])} to {f2(r.v1Band[1])}</td></tr>
               </tbody>
             </table>
@@ -234,6 +243,10 @@ export default function App() {
               The centre of your sight takes up far more of the visual cortex than the edge does, so a wave at an even pace there looks faster as it moves out.
             </p>
             <p>
+              Why zigzags? One model says the wave wakes up cells that each answer to a line at one angle, so you see short lines at changing angles
+              (<a href="https://pubmed.ncbi.nlm.nih.gov/10712657/" target="_blank" rel="noopener noreferrer">Dahlem 2000</a>). I measured only the outer edge, not the zigzags.
+            </p>
+            <p>
               Not every aura moves outward. In one person's drawings of more than 1000 attacks, some began at the side and moved in (Hansen 2013).
               This page can only measure an edge that moves out.
             </p>
@@ -271,7 +284,7 @@ export default function App() {
               <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the figure, the map formula and its constants.</li>
               <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109(6): 816-824</a>. Credited with the constants. I have not read it in full.</li>
               <li><a href="https://doi.org/10.7554/eLife.67685" target="_blank" rel="noopener noreferrer">Benson NC et al. (2021). eLife 10: e67685</a>. Gives the same two constants from Horton and Hoyt.</li>
-              <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>
+              <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5. Also the second map: A = 29.2, E2 = 3.67.</li>
               <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136(12): 3589-3595</a>. Cortical speed of 2 to 3 mm per minute, one person, more than 1000 attacks.</li>
               <li><a href="https://doi.org/10.1371/journal.pone.0254195" target="_blank" rel="noopener noreferrer">Ling X, Silson EH, McIntosh RD (2021). PLoS ONE 16(11): e0254195</a>. The blind spot is about 16 degrees out.</li>
               <li>What an aura is: <a href="https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/" target="_blank" rel="noopener noreferrer">The Migraine Trust</a>.</li>

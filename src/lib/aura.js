@@ -3,6 +3,10 @@
 // Constants as used by Dahlem and Hadjikhani 2009, attributed to Horton and Hoyt 1991.
 export const A = 17.3;
 export const E2 = 0.75;
+// A second published map, to see how much the answer leans on the first. Dougherty et al. 2003 fitted it to brain
+// scans of people looking at 2 to 12 degrees, and say their E2 is not robust.
+export const MAP_2003 = { A: 29.2, E2: 3.67 };
+const MAP = { A, E2 };
 // V1 surface area varies by about a factor of 2.5 between people (Dougherty et al. 2003).
 // Lengths on the cortex scale with the square root of area.
 export const V1_AREA_FACTOR = 2.5;
@@ -17,7 +21,7 @@ export function toCortex(ecc, az) {
 }
 
 // Distance in mm from the foveal end of V1 to (ecc, az), along the line of constant polar angle.
-export function cortexMm(ecc, az) {
+export function cortexMm(ecc, az, { A, E2 } = MAP) {
   const c = Math.cos(rad(az));
   const s = Math.abs(Math.sin(rad(az)));
   if (s < 1e-9) return A * Math.log(ecc / E2 + 1);
@@ -47,11 +51,11 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 // fronts: [{ minute, points: [{ az_deg, ecc_deg }] }], same polar angles in every front.
 // jitter (degrees) and rand are used only by the tracing-jitter test.
-export function analyse(fronts, jitter = 0, rand = null) {
+export function analyse(fronts, jitter = 0, rand = null, map = MAP) {
   const t = fronts.map((f) => f.minute);
   const ecc = fronts.map((f) => f.points.map((p) => p.ecc_deg + (rand ? (rand() * 2 - 1) * jitter : 0)));
   const az = fronts[0].points.map((p) => p.az_deg);
-  const mm = ecc.map((row) => row.map((e, j) => cortexMm(Math.max(e, 0.01), az[j])));
+  const mm = ecc.map((row) => row.map((e, j) => cortexMm(Math.max(e, 0.01), az[j], map)));
   const deg = ecc.map(mean);
   const mmMean = mm.map(mean);
   // Late speed over early speed, with the aura cut in two at drawing number m.
@@ -134,10 +138,33 @@ export function rescaled(fronts, to = BLIND_SPOT_2021, from = BLIND_SPOT_2009) {
 
 // Control: an edge with the same start and end that crosses the visual field at a steady speed.
 // The map alone squeezes its late steps, so this is what "nothing going on" looks like on the cortex.
-export function steadyControl(fronts) {
+export function steadyControl(fronts, map = MAP) {
   const a = fronts[0], b = fronts.at(-1);
   return analyse(fronts.map((f) => ({
     minute: f.minute,
     points: a.points.map((p, j) => ({ az_deg: p.az_deg, ecc_deg: p.ecc_deg + ((b.points[j].ecc_deg - p.ecc_deg) * (f.minute - a.minute)) / (b.minute - a.minute) })),
-  })));
+  })), 0, null, map);
+}
+
+// The speed above follows each line out from the centre of sight. The edges lie at a slant on the cortex, so the wave
+// covers less ground measured straight across. From each point to the nearest place on the next edge, over the time
+// between them. Points that would run off the end of the next edge are left out.
+export function straightAcross(fronts) {
+  const c = fronts.map((f) => f.points.map((p) => toCortex(p.ecc_deg, p.az_deg)));
+  let ground = 0;
+  for (let i = 0; i + 1 < c.length; i++) {
+    const next = c[i + 1], near = [];
+    for (const p of c[i]) {
+      let best = { d: Infinity };
+      for (let j = 0; j + 1 < next.length; j++) {
+        const a = next[j], vx = next[j + 1].x - a.x, vy = next[j + 1].y - a.y;
+        const u = ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy), k = Math.max(0, Math.min(1, u));
+        const d = Math.hypot(p.x - a.x - k * vx, p.y - a.y - k * vy);
+        if (d < best.d) best = { d, off: (j === 0 && u < 0) || (j === next.length - 2 && u > 1) };
+      }
+      if (!best.off) near.push(best.d);
+    }
+    ground += mean(near);
+  }
+  return ground / (fronts.at(-1).minute - fronts[0].minute);
 }

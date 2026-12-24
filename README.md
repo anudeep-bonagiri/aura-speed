@@ -31,6 +31,8 @@ What he saw got faster at every step. On the cortex the speed does not build up.
 
 The map squeezes late steps by itself, so I ran a control: a made-up edge that crosses the visual field at a steady speed. It comes out at 0.50 on the cortex, further from even than his 0.76.
 
+**The speed depends on the map.** Dougherty et al. [5] fitted another one to brain scans of people looking at 2 to 12 degrees: A = 29.2, E2 = 3.67. They call that E2 "not robust". It gives 3.13 mm per minute. His late over early ratio there is 0.93 and the control's is 0.60. So two published maps give 2.5 and 3.1, and on neither does the speed build up.
+
 What moves the 2.49:
 
 | If | mm per minute |
@@ -39,6 +41,8 @@ What moves the 2.49:
 | whole drawings are off by 0.5 degrees, all 243 combinations | 2.17 to 2.85 |
 | one drawing is left out | 2.39 to 2.79 |
 | the blind spot sat at 16 degrees [7], not the 10 the 2009 paper assumes | 2.53 |
+| the map is the one from Dougherty et al. [5] | 3.13 |
+| the speed is taken straight across the wave, not out from the centre of sight (`straightAcross` in aura.js) | 2.17 |
 | his V1 was small or large (area varies about 2.5 fold [5]) | 1.98 to 3.13 |
 
 Published: about 3 mm per minute (Lashley [1], restated in [2]) and 2 to 3 (Hansen et al. [6]). The first comes from the same drawings, so it checks my method and is not new evidence.

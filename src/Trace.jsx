@@ -21,17 +21,45 @@ function Felt({ practice, side, pxPerMm, distMm, onDone, onClose }) {
   const [size, setSize] = useState(null);
   const [lines, setLines] = useState([]);
   const [, redraw] = useState(0);
+  const [asking, setAsking] = useState(false); // closing would throw a real trace away
+  const [turned, setTurned] = useState(false); // the phone was turned after the first line
 
   useEffect(() => {
     const before = document.activeElement;
-    const fit = () => { const b = box.current.getBoundingClientRect(); setSize({ w: b.width, h: b.height }); };
+    // The cross moves with the screen until the first line is drawn. After that the lines belong to one way up.
+    let was = null;
+    const fit = () => {
+      const { width: w, height: h } = box.current.getBoundingClientRect();
+      if (start.current === null) { was = w > h; setSize({ w, h }); setTurned(false); } else setTurned(was !== w > h);
+    };
+    const seen = new ResizeObserver(fit);
+    seen.observe(box.current);
     fit();
     box.current.focus();
     document.body.classList.add("held");
     let lock = null;
     navigator.wakeLock?.request("screen").then((l) => { lock = l; }, () => {});
-    return () => { document.body.classList.remove("held"); lock?.release().catch(() => {}); before?.focus?.(); };
+    return () => { seen.disconnect(); document.body.classList.remove("held"); lock?.release().catch(() => {}); before?.focus?.(); };
   }, []);
+
+  // A real trace cannot be drawn again, so the back button, Close and leaving the page all ask first.
+  const keep = !practice && lines.length > 0;
+  const close = () => (keep ? setAsking(true) : onClose());
+  const stayHere = () => { setAsking(false); box.current.focus(); };
+  const leave = useRef(close);
+  leave.current = close;
+  useEffect(() => {
+    history.pushState({ sheet: true }, "");
+    const back = () => { history.pushState({ sheet: true }, ""); leave.current(); };
+    window.addEventListener("popstate", back);
+    return () => { window.removeEventListener("popstate", back); if (history.state?.sheet) history.back(); };
+  }, []);
+  useEffect(() => {
+    if (!keep) return;
+    const stay = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [keep]);
 
   // Practice fits Lashley's drawing to the screen. A real trace uses true degrees at the eye.
   const geo = useMemo(() => {
@@ -79,7 +107,7 @@ function Felt({ practice, side, pxPerMm, distMm, onDone, onClose }) {
   return (
     <div ref={box} className="felt-sheet" role="dialog" aria-modal="true" aria-label={practice ? "Practice tracing" : "Tracing sheet"} tabIndex={-1}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key === "Escape") { if (asking) stayHere(); else close(); }
         if (e.key === "Tab") {
           const b = [...box.current.querySelectorAll("button:not(:disabled)")], i = b.indexOf(document.activeElement);
           e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length]?.focus();
@@ -94,12 +122,17 @@ function Felt({ practice, side, pxPerMm, distMm, onDone, onClose }) {
         {lines.map((l, i) => <polyline key={i} className="felt-line" points={pts(l.px)} />)}
         {live.current && <polyline className="felt-line live" points={pts(live.current.px)} />}
       </svg>
-      <div className="felt-bar">
-        <button type="button" onClick={onClose}>Close</button>
-        <span role="status">{practice ? (guide ? `Trace the dashed edge: minute ${guide.minute}` : "") : lines.length || live.current ? `${lines.length} ${lines.length === 1 ? "edge" : "edges"}` : "Look at the cross. Draw the outer edge now, and again each time it moves."}</span>
+      {asking && <div className="felt-bar">
+        <button type="button" onClick={onClose}>Throw away</button>
+        <span role="status">{`Throw away ${lines.length} ${lines.length === 1 ? "edge" : "edges"}?`}</span>
+        <button type="button" className="go" autoFocus onClick={stayHere}>Keep drawing</button>
+      </div>}
+      {!asking && <div className="felt-bar">
+        <button type="button" onClick={close}>Close</button>
+        <span role="status">{turned ? "Turn the screen back the way it was. Your lines are set for that." : practice ? (guide ? `Trace the dashed edge: minute ${guide.minute}` : "") : lines.length || live.current ? `${lines.length} ${lines.length === 1 ? "edge" : "edges"}` : "Look at the cross. Draw the outer edge now, and again each time it moves."}</span>
         <button type="button" onClick={undo} disabled={!lines.length}>Undo</button>
         {!practice && <button type="button" className="go" onClick={() => finish(lines)} disabled={lines.length < MIN_EDGES}>Finish</button>}
-      </div>
+      </div>}
     </div>
   );
 }

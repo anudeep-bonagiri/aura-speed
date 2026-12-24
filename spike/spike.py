@@ -104,6 +104,11 @@ def main():
     out = [analyse(fronts[:i] + fronts[i+1:])["slope"] for i in range(len(fronts))]
     print("leaving out one drawing at a time: slope %.2f to %.2f mm/min" % (min(out), max(out)))
     print("blind spot at %d deg instead of the %d deg the 2009 paper assumes: slope %.2f mm/min" % (BLIND_SPOT_2021, BLIND_SPOT_2009, analyse(rescaled(fronts))["slope"]))
+    global A, E2
+    A, E2 = 29.2, 3.67  # a second published map, Dougherty et al. 2003. They call this E2 "not robust"
+    two, ctl2 = analyse(fronts), analyse(steady(fronts))
+    print("on the map of Dougherty et al. 2003 (A 29.2, E2 3.67): slope %.2f mm/min, late / early %.2f, control %.2f" % (two["slope"], two["ratio_mm"], ctl2["ratio_mm"]))
+    A, E2 = 17.3, 0.75
     print("published: about 3 mm/min (Dahlem and Hadjikhani 2009), 2 to 3 mm/min (Hansen et al. 2013)")
     jitter_width, band_width = js[1949] - js[50], r["slope"] * k - r["slope"] / k
     # The map squeezes late steps, so the cortex ratio is always the smaller one. What has to hold at every split:

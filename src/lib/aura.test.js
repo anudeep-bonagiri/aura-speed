@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps, wholeDrawingTest, leaveOneOut, rescaled, steadyControl } from "./aura.js";
+import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, straightAcross, MAP_2003 } from "./aura.js";
 import lashley from "../data/lashley1941.json";
 
 describe("retinotopic map", () => {
@@ -112,5 +112,16 @@ describe("Lashley 1941 outlines", () => {
     expect(c.ratioDeg).toBeCloseTo(1, 9);
     expect(c.ratioMm).toBeCloseTo(0.5, 2);
     c.splits.forEach((s, i) => expect(r.splits[i].mm).toBeGreaterThan(s.mm));
+  });
+  it("does not build up speed on a second published map either, though the number is higher", () => {
+    const two = analyse(lashley.fronts, 0, null, MAP_2003);
+    expect(two.slope).toBeCloseTo(3.13, 2);
+    expect(two.ratioMm).toBeCloseTo(0.93, 2);
+    expect(steadyControl(lashley.fronts, MAP_2003).ratioMm).toBeCloseTo(0.6, 2);
+    const s = steps(two.t, two.mm);
+    expect(s.at(-1)).toBeLessThan(s[1]);
+  });
+  it("covers less ground measured straight across the wave", () => {
+    expect(straightAcross(lashley.fronts)).toBeCloseTo(2.17, 2);
   });
 });
