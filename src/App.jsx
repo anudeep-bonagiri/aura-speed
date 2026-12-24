@@ -1,59 +1,66 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import lashley from "./data/lashley1941.json";
-import { analyse, jitterTest, toCortex } from "./lib/aura.js";
+import { analyse, jitterTest, steps, fitLine } from "./lib/aura.js";
+import Chart from "./Chart.jsx";
 
-const COLORS = ["#ffd166", "#f4a259", "#ef6f6c", "#c77dff", "#56cfe1"];
 const STEP_MS = 1400;
+const FOLD_MS = 900;
+const f1 = (n) => n.toFixed(1);
 const f2 = (n) => n.toFixed(2);
+const media = (q) => typeof window !== "undefined" && window.matchMedia(q).matches;
 
-function polyline(points, map) {
-  return points.map((p) => map(p).join(",")).join(" ");
-}
-
-function VisualField({ shown }) {
-  // Right half of the visual field. 20 px per degree, fixation at (20, 200).
-  const at = (ecc, az) => [20 + ecc * 20 * Math.cos((az * Math.PI) / 180), 200 - ecc * 20 * Math.sin((az * Math.PI) / 180)];
+function FoldControl({ id, f, setF, go, reduced, status, children }) {
   return (
-    <svg viewBox="0 0 380 560" role="img" aria-labelledby="vf-title">
-      <title id="vf-title">Visual field, right half. The edge of the aura at each drawn time.</title>
-      {[1, 5, 10, 15].map((e) => (
-        <g key={e}>
-          <path className="grid" d={`M ${at(e, 90)} A ${e * 20} ${e * 20} 0 0 1 ${at(e, -90)}`} />
-          <text className="tick" x={at(e, 90)[0] + 3} y={Math.max(at(e, 90)[1] - 3, 10)}>{e}°</text>
-        </g>
-      ))}
-      {[-90, -45, 0, 45, 90].map((a) => <line key={a} className="grid" x1="20" y1="200" x2={at(18, a)[0]} y2={at(18, a)[1]} />)}
-      <path className="cross" d="M 12 200 H 28 M 20 192 V 208" />
-      {lashley.fronts.slice(0, shown).map((f, i) => (
-        <g key={f.minute}>
-          <polyline className="front" stroke={COLORS[i]} points={polyline(f.points, (p) => at(p.ecc_deg, p.az_deg))} />
-          <text className="label" fill={COLORS[i]} x={at(f.points[0].ecc_deg, -58)[0] - 4} y={at(f.points[0].ecc_deg, -58)[1] + 16}>{f.minute}</text>
-        </g>
-      ))}
-    </svg>
+    <div className={children ? "fold with-play" : "fold"}>
+      <input
+        id={id}
+        type="range"
+        min="0"
+        max="1"
+        step={reduced ? 1 : 0.01}
+        value={f}
+        onChange={(e) => setF(Number(e.target.value))}
+        aria-label="Fold handle: unfold the chart from the visual field onto the visual cortex"
+        aria-valuetext={f === 0 ? "visual field" : f === 1 ? "visual cortex" : `${Math.round(f * 100)} percent unfolded`}
+      />
+      {children}
+      <div className="ends">
+        <button type="button" className="end" onClick={() => go(0)} aria-pressed={f === 0}>visual field</button>
+        {status && <span className="status" role="status">{status}</span>}
+        <button type="button" className="end" onClick={() => go(1)} aria-pressed={f === 1}>visual cortex</button>
+      </div>
+    </div>
   );
 }
 
-function Cortex({ shown }) {
-  // Flat V1 map. 6 px per mm, foveal end at (20, 150). Lower visual field maps to the upper part.
-  const at = (ecc, az) => { const w = toCortex(ecc, az); return [20 + w.x * 6, 150 + w.y * 6]; };
-  const ray = (az) => Array.from({ length: 60 }, (_, i) => at((18 * i * i) / 3481, az).join(",")).join(" ");
-  const ring = (e) => Array.from({ length: 37 }, (_, i) => at(e, -90 + i * 5).join(",")).join(" ");
+function StepBars({ r, f }) {
+  const t = r.t;
+  const last = t.length - 1;
+  const sd = steps(t, r.deg);
+  const sm = steps(t, r.mm);
+  // Each end is drawn in units of its own average speed, so the two sets of bars share one height scale.
+  const avg = (y) => (y[last] - y[0]) / (t[last] - t[0]);
+  const fitDeg = fitLine(t, r.deg).slope;
+  const h = sd.map((v, i) => v / avg(r.deg) + (sm[i] / avg(r.mm) - v / avg(r.deg)) * f);
+  const fit = fitDeg / avg(r.deg) + (r.slope / avg(r.mm) - fitDeg / avg(r.deg)) * f;
+  const cortex = f >= 0.5;
+  const X = (m) => 30 + (m - t[0]) * 34;
+  const Y = (v) => 150 - v * 62;
+  const label = `Speed between neighbouring drawings. Visual field: ${sd.map(f2).join(", ")} degrees per minute. Cortex: ${sm.map(f2).join(", ")} mm per minute, fitted line ${f2(r.slope)}.`;
   return (
-    <svg viewBox="0 0 400 300" role="img" aria-labelledby="cx-title">
-      <title id="cx-title">Flat map of the primary visual cortex. The same edges, mapped from the visual field.</title>
-      {[-90, -45, 0, 45, 90].map((a) => <polyline key={a} className="grid" points={ray(a)} />)}
-      {[1, 5, 10, 15].map((e) => (
-        <g key={e}>
-          <polyline className="grid" points={ring(e)} />
-          <text className="tick" x={at(e, 0)[0] + 3} y={at(e, 0)[1] - 3}>{e}°</text>
+    <svg viewBox="0 0 400 180" role="img" aria-label={label}>
+      {h.map((v, i) => (
+        <g key={t[i]}>
+          <rect className="bar" x={X(t[i]) + 1} y={Y(v)} width={X(t[i + 1]) - X(t[i]) - 2} height={150 - Y(v)} />
+          <text className="bar-n" x={(X(t[i]) + X(t[i + 1])) / 2} y="143" textAnchor="middle">{f2(cortex ? sm[i] : sd[i])}</text>
         </g>
       ))}
-      <path className="axis" d="M 20 285 H 380" />
-      {[0, 10, 20, 30, 40, 50, 60].map((m) => <text key={m} className="tick" x={20 + m * 6} y="297" textAnchor="middle">{m}</text>)}
-      {lashley.fronts.slice(0, shown).map((f, i) => (
-        <polyline key={f.minute} className="front" stroke={COLORS[i]} points={polyline(f.points, (p) => at(p.ecc_deg, p.az_deg))} />
-      ))}
+      <path className="fit" d={`M 24 ${Y(fit)} H 376`} />
+      <text className="deg" x="396" y={Y(fit) - 5} textAnchor="end">fit {f2(cortex ? r.slope : fitDeg)}</text>
+      <path className="scale" d="M 24 150 H 376" />
+      {t.map((m) => <text key={m} className="deg" x={X(m)} y="165" textAnchor="middle">{m}</text>)}
+      <text className="deg" x="376" y="178" textAnchor="end">minutes</text>
+      <text className="deg" x="24" y="12">{cortex ? "mm per minute, on the cortex" : "degrees per minute, in the visual field"}</text>
     </svg>
   );
 }
@@ -64,16 +71,47 @@ function Plot({ r, shown, title, ys, unit, line }) {
   const Y = (v) => 150 - (v / max) * 135;
   return (
     <svg viewBox="0 0 340 180" role="img" aria-label={title}>
-      <path className="axis" d="M 40 15 V 150 H 335" />
-      {r.t.map((t) => <text key={t} className="tick" x={X(t)} y="165" textAnchor="middle">{t}</text>)}
-      <text className="tick" x="335" y="178" textAnchor="end">minutes</text>
-      <text className="tick" x="4" y="12">{unit}</text>
-      <text className="tick" x="36" y={Y(ys[ys.length - 1]) + 4} textAnchor="end">{ys[ys.length - 1].toFixed(0)}</text>
+      <path className="scale" d="M 40 15 V 150 H 335" />
+      {r.t.map((t) => <text key={t} className="deg" x={X(t)} y="165" textAnchor="middle">{t}</text>)}
+      <text className="deg" x="335" y="178" textAnchor="end">minutes</text>
+      <text className="deg" x="4" y="12">{unit}</text>
+      <text className="deg" x="36" y={Y(ys[ys.length - 1]) + 4} textAnchor="end">{ys[ys.length - 1].toFixed(0)}</text>
       {line && shown >= r.t.length && (
         <line className="fit" x1={X(4)} y1={Y(r.intercept + r.slope * 4)} x2={X(15.5)} y2={Y(r.intercept + r.slope * 15.5)} />
       )}
-      {!line && <polyline className="grid" points={r.t.slice(0, shown).map((t, i) => `${X(t)},${Y(ys[i])}`).join(" ")} />}
-      {r.t.slice(0, shown).map((t, i) => <circle key={t} cx={X(t)} cy={Y(ys[i])} r="5" fill={COLORS[i]} />)}
+      {!line && <polyline className="join" points={r.t.slice(0, shown).map((t, i) => `${X(t)},${Y(ys[i])}`).join(" ")} />}
+      {r.t.slice(0, shown).map((t, i) => (
+        <circle key={t} className={i === shown - 1 ? "dot live" : "dot"} cx={X(t)} cy={Y(ys[i])} r={i === shown - 1 ? 5.5 : 4} />
+      ))}
+    </svg>
+  );
+}
+
+function SpeedScale({ r, jit }) {
+  const X = (v) => 12 + (v - 1) * 76;
+  return (
+    <svg
+      className="speed-scale"
+      viewBox="0 0 252 56"
+      role="img"
+      aria-label={`Speed scale from 1 to 4 mm per minute. Fit ${f2(r.slope)}. Across V1 sizes ${f2(r.v1Band[0])} to ${f2(r.v1Band[1])}. Tracing jitter ${f2(jit.low)} to ${f2(jit.high)}. Published 2 to 3 and about 3.`}
+    >
+      <defs>
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <path className="hatch-line" d="M 0 0 V 5" />
+        </pattern>
+      </defs>
+      <rect fill="url(#hatch)" x={X(2)} y="2" width={X(3) - X(2)} height="32" />
+      <path className="pub-three" d={`M ${X(3)} 0 V 36`} />
+      <rect className="band" x={X(r.v1Band[0])} y="9" width={X(r.v1Band[1]) - X(r.v1Band[0])} height="18" />
+      <rect className="jit" x={X(jit.low)} y="13" width={Math.max(X(jit.high) - X(jit.low), 2)} height="10" />
+      <path className="scale" d="M 12 36 H 240" />
+      {[1, 2, 3, 4].map((v) => (
+        <g key={v}>
+          <path className="scale" d={`M ${X(v)} 36 v 4`} />
+          <text className="deg" x={X(v)} y="53" textAnchor="middle">{v}</text>
+        </g>
+      ))}
     </svg>
   );
 }
@@ -84,6 +122,17 @@ export default function App() {
   const n = lashley.fronts.length;
   const [shown, setShown] = useState(n);
   const [playing, setPlaying] = useState(false);
+  // Phone opens on the visual field. Laptop shows both ends side by side, so the folding panel opens on the cortex.
+  const [f, setFRaw] = useState(() => (media("(min-width: 900px)") ? 1 : 0));
+  const [reduced, setReduced] = useState(() => media("(prefers-reduced-motion: reduce)"));
+  const tween = useRef(0);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => setReduced(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -92,78 +141,153 @@ export default function App() {
     return () => clearTimeout(id);
   }, [playing, shown, n]);
 
+  useEffect(() => () => cancelAnimationFrame(tween.current), []);
+
+  const setF = (v) => { cancelAnimationFrame(tween.current); setFRaw(v); };
+  const go = (target) => {
+    cancelAnimationFrame(tween.current);
+    if (reduced) { setFRaw(target); return; }
+    const from = f;
+    const start = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - start) / FOLD_MS);
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      setFRaw(from + (target - from) * e);
+      if (k < 1) tween.current = requestAnimationFrame(tick);
+    };
+    tween.current = requestAnimationFrame(tick);
+  };
+
   const play = () => { setShown(1); setPlaying(true); };
-  const done = shown >= n;
+  const fieldTitle = "Visual field, right half. The edge of the aura at each drawn time.";
+  const cortexTitle = "Flat map of the primary visual cortex. The same edges, mapped from the visual field.";
+  const foldTitle = f === 0 ? fieldTitle : f === 1 ? cortexTitle : "The chart part way between the visual field and the flat map of the visual cortex.";
+  const az0 = lashley.fronts[0].points[0].az_deg;
+  const az1 = lashley.fronts[0].points.at(-1).az_deg;
+  const sm = steps(r.t, r.mm);
+  const sd = steps(r.t, r.deg);
 
   return (
     <main>
-      <header>
-        <h1>Aura Speed</h1>
-        <p className="lead">
-          A migraine aura is a slow wave of activity crossing the part of the brain that handles sight.
-          You see its edge as a zigzag that grows and seems to speed up.
-          On the brain's surface the same wave moves at a steady walk of a few millimetres a minute.
-        </p>
-      </header>
+      <p className="mast"><span className="name">Aura Speed</span><span>A teaching tool, not a diagnosis</span></p>
 
-      <aside className="urgent" aria-labelledby="urgent-title">
-        <h2 id="urgent-title">Get urgent help now if</h2>
-        <ul>
-          <li>one side of the face droops, or an arm or leg goes weak or numb</li>
-          <li>speech is slurred or words will not come</li>
-          <li>sight is lost suddenly, like a curtain, with no moving edge</li>
-          <li>this is the worst headache of your life, or it came on in seconds</li>
-        </ul>
-        <p>This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
-      </aside>
+      <section className="first" aria-labelledby="hook-title">
+        <figure className="sheet">
+          <div className="panels">
+            <div className="panel fixed">
+              <Chart f={0} shown={shown} r={r} titleId="vf-title" title={fieldTitle} />
+            </div>
+            <div className="panel">
+              <Chart f={f} shown={shown} r={r} titleId="cx-title" title={foldTitle} onFold={setF} reduced={reduced} />
+            </div>
+          </div>
+          <FoldControl id="fold" f={f} setF={setF} go={go} reduced={reduced} status={`minute ${lashley.fronts[shown - 1].minute}, ${shown} of ${n}`}>
+            <button type="button" className="play" onClick={play} disabled={playing}>{playing ? "Playing" : "Play"}</button>
+          </FoldControl>
+          <figcaption>
+            <b>Fig. 1.</b> Karl Lashley's aura, 1941, after Dahlem and Hadjikhani 2009.
+            Drag the <b>fold handle</b> and watch the gaps.
+          </figcaption>
+        </figure>
 
-      <section aria-labelledby="replay-title">
+        <div className="copy">
+          <h1 id="hook-title">The zigzag speeds up. The wave underneath does not.</h1>
+          <p className="hook">
+            Karl Lashley timed his own migraine aura in 1941. Unfold his drawing onto a map of the visual cortex
+            and the speed-up goes away: about {f1(r.slope)} mm per minute, or {f1(r.v1Band[0])} to {f1(r.v1Band[1])} depending
+            on how big your V1 is.
+          </p>
+
+          <div className="readout" aria-live="polite">
+            <div className="measure">
+              <p className="big"><span className="num">{f1(r.slope)}</span> mm per minute</p>
+              <SpeedScale r={r} jit={jit} />
+            </div>
+            <ul className="key">
+              <li><span className="sw band" /> Across brain (V1) sizes: {f2(r.v1Band[0])} to {f2(r.v1Band[1])}</li>
+              <li><span className="sw jit" /> Traced points off by up to half a degree: {f2(jit.low)} to {f2(jit.high)}</li>
+              <li><span className="sw pub" /> Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
+            </ul>
+          </div>
+
+          <aside className="urgent" aria-labelledby="urgent-title">
+            <h2 id="urgent-title">Get urgent help now if</h2>
+            <ul>
+              <li>one side of the face droops, or an arm or leg goes weak or numb</li>
+              <li>speech is slurred or words will not come</li>
+              <li>sight is lost suddenly, like a curtain, with no moving edge</li>
+              <li>this is the worst headache of your life, or it came on in seconds</li>
+            </ul>
+            <p>This page teaches and measures. It cannot tell you whether an episode is migraine.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section className="below" aria-labelledby="replay-title">
         <h2 id="replay-title">Replay: Karl Lashley's own aura, drawn in 1941</h2>
         <p>
           Lashley, a neuroscientist, sketched the edge of his aura with the minute written beside it.
-          The five edges below were measured from the redrawn figure in Dahlem and Hadjikhani 2009.
+          The five edges were measured from the redrawn figure in Dahlem and Hadjikhani 2009.
         </p>
-        <p>
-          <button type="button" onClick={play} disabled={playing}>{playing ? "Playing" : "Play the five drawings"}</button>
-          <span className="status" role="status">Showing {shown} of {n}. Minute {lashley.fronts[shown - 1].minute}.</span>
-        </p>
-        <div className="panels">
+
+        <figure className="steps">
+          <StepBars r={r} f={f} />
+          <FoldControl id="fold-steps" f={f} setF={setF} go={go} reduced={reduced} />
+          <figcaption>
+            <b>Fig. 2.</b> Speed between neighbouring drawings. The steps are uneven at both ends of the fold.
+            In the visual field they run {sd.map(f2).join(", ")} degrees per minute, so the late steps are faster than the early ones.
+            On the cortex they run {sm.map(f2).join(", ")} mm per minute around the fitted {f2(r.slope)}, with no build-up.
+            Bar width is the time between drawings. The handle is the same one as under Fig. 1.
+          </figcaption>
+        </figure>
+
+        <div className="plots">
           <figure>
-            <figcaption>What he saw (degrees from where he was looking)</figcaption>
-            <VisualField shown={shown} />
             <Plot r={r} shown={shown} ys={r.deg} unit="degrees" title="Edge position in the visual field against time. The gaps grow." />
-            <p className="note">The edge covers {f2(r.ratioDeg)} times more ground per minute late on than early on.</p>
+            <figcaption>
+              <b>Fig. 3.</b> What he saw: degrees from where he was looking.{" "}
+              <span className="note">The edge covers {f2(r.ratioDeg)} times more ground per minute late on than early on.</span>
+            </figcaption>
           </figure>
           <figure>
-            <figcaption>Same edges on a flat map of the visual cortex (mm)</figcaption>
-            <Cortex shown={shown} />
             <Plot r={r} shown={shown} ys={r.mm} unit="mm" line title="Edge position on the cortex against time, with a straight-line fit." />
-            <p className="note">On the cortex that ratio is {f2(r.ratioMm)}. The speed does not build up.</p>
+            <figcaption>
+              <b>Fig. 4.</b> The same edges on a flat map of the visual cortex, in mm.{" "}
+              <span className="note">On the cortex that ratio is {f2(r.ratioMm)}. The speed does not build up.</span>
+            </figcaption>
           </figure>
         </div>
 
-        <div className={done ? "readout" : "readout dim"} aria-live="polite">
-          <p className="big">{f2(r.v1Band[0])} to {f2(r.v1Band[1])} mm per minute</p>
+        <details>
+          <summary>How the number was made</summary>
           <p>
             Straight-line fit: {f2(r.slope)} mm per minute on the reference map, R² {r.r2.toFixed(3)}.
             The range covers how much the size of this brain area differs between people.
           </p>
-          <svg viewBox="0 0 600 60" role="img" aria-label={`Speed scale from 0 to 6 mm per minute. This measurement ${f2(r.v1Band[0])} to ${f2(r.v1Band[1])}. Published 2 to 3 and about 3.`}>
-            <path className="axis" d="M 20 40 H 580" />
-            {[0, 1, 2, 3, 4, 5, 6].map((v) => <text key={v} className="tick" x={20 + v * 93.3} y="56" textAnchor="middle">{v}</text>)}
-            <rect className="pub" x={20 + 2 * 93.3} y="24" width={93.3} height="14" />
-            <rect className="band" x={20 + r.v1Band[0] * 93.3} y="8" width={(r.v1Band[1] - r.v1Band[0]) * 93.3} height="14" />
-            <rect className="jit" x={20 + jit.low * 93.3} y="8" width={Math.max((jit.high - jit.low) * 93.3, 2)} height="14" />
-          </svg>
-          <ul className="key">
-            <li><span className="sw band" /> This measurement across brain sizes</li>
-            <li><span className="sw jit" /> If every traced point is off by up to half a degree: {f2(jit.low)} to {f2(jit.high)}</li>
-            <li><span className="sw pub" /> Published: 2 to 3 (Hansen 2013), about 3 (Dahlem 2009)</li>
-          </ul>
-        </div>
+          <p>
+            A straight line also fits the visual field well (R² {r.r2Deg.toFixed(3)}), so R² alone does not
+            separate the two. The clear difference is late speed over early speed: {f2(r.ratioDeg)} in the
+            visual field and {f2(r.ratioMm)} on the cortex.
+          </p>
+          <p>
+            Map: w = A log(z / E2 + 1), with z the place in the visual field in degrees as a complex number,
+            A = 17.3 and E2 = 0.75, as used by Dahlem and Hadjikhani 2009 and attributed there to Horton and Hoyt 1991.
+            The tinted patch on the chart is the central 1 degree. The map is drawn the same way up as the visual
+            field, as in the 2009 figure. In the head, the lower half of the field lies on the upper bank of the calcarine sulcus.
+          </p>
+        </details>
+
+        <details>
+          <summary>What a migraine aura is</summary>
+          <p>
+            A migraine aura is a slow wave of activity crossing the part of the brain that handles sight.
+            You see its edge as a zigzag that grows and seems to speed up.
+            On the brain's surface the same wave moves a few millimetres a minute and does not build up speed.
+          </p>
+        </details>
       </section>
 
-      <section aria-labelledby="table-title">
+      <section className="below" aria-labelledby="table-title">
         <h2 id="table-title">The numbers</h2>
         <table>
           <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>
@@ -175,24 +299,28 @@ export default function App() {
         <ul>
           <li>One person, five drawings. The steps between drawings are uneven: the fit is good, not perfect.</li>
           <li>The map is an average, flat model of one brain area (V1). Real brains are folded and differ in size.</li>
-          <li>Only the part of each edge where all five drawings are clearly separate was measured ({lashley.fronts[0].points[0].az_deg}° to {lashley.fronts[0].points.at(-1).az_deg}° polar angle).</li>
+          <li>Only the part of each edge where all five drawings are clearly separate was measured ({az0}° to {az1}° polar angle).</li>
           <li>The half-degree test nudges each point on its own. An error shared by a whole drawing would move the answer more.</li>
         </ul>
       </section>
 
-      <section aria-labelledby="trace-title">
+      <section className="below" aria-labelledby="trace-title">
         <h2 id="trace-title">Trace your own aura</h2>
+        <svg className="tangent" viewBox="0 0 400 150" role="img" aria-label="An empty tracing screen: a dark sheet with one fixation cross.">
+          <rect className="felt" width="400" height="150" />
+          <path className="felt-fix" d="M 192 75 h 16 M 200 67 v 16" />
+        </svg>
         <p>Not built yet. Nothing on this page records or stores anything.</p>
       </section>
 
-      <footer>
+      <footer className="below">
         <h2>Sources</h2>
         <ul>
           <li>Lashley KS (1941). Patterns of cerebral integration indicated by the scotomas of migraine. Arch Neurol Psychiatry 46: 331-339.</li>
-          <li><a href="https://doi.org/10.1371/journal.pone.0005007">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the map formula and its constants (A = 17.3, E2 = 0.75, attributed there to Horton and Hoyt 1991).</li>
-          <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109: 816-824</a>.</li>
-          <li><a href="https://doi.org/10.1167/3.10.1">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>
-          <li><a href="https://doi.org/10.1093/brain/awt309">Hansen JM et al. (2013). Brain 136: 3589-3595</a>. Cortical speed of 2 to 3 mm per minute.</li>
+          <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the map formula and its constants (A = 17.3, E2 = 0.75, attributed there to Horton and Hoyt 1991).</li>
+          <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109: 816-824</a>.</li>
+          <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5.</li>
+          <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136: 3589-3595</a>. Cortical speed of 2 to 3 mm per minute.</li>
         </ul>
       </footer>
     </main>
