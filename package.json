@@ -11,6 +11,8 @@
     "spike": "python3 spike/spike.py"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/old-standard-tt": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
