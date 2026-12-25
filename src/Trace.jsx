@@ -249,6 +249,7 @@ export default function Trace({ ask = 0 }) {
         <p>
           Look at a cross and draw the edge of the zigzag each time it has moved. Every line is timed as you draw it.
         </p>
+        <p>You get one page to show a doctor, or family who cannot see what you saw.</p>
         <div className="try">
           <p><b>No aura right now?</b> Trace Lashley's five edges and see how close your hand gets.</p>
           <button type="button" className="play wide" onClick={() => { setRes(null); setOpen("practice"); }}>Practice on Lashley's</button>

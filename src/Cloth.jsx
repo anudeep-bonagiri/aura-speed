@@ -9,19 +9,16 @@ const PAPER = "#141414", STITCH = "#6B6A66", INK = "#EFEAE0", ACCENT = "#35C9D6"
 const DISPLAY = '"Jost Variable", Futura, "Century Gothic", sans-serif';
 const FRONTS = lashley.fronts;
 const M0 = FRONTS[0].minute, M1 = FRONTS.at(-1).minute;
-const DROP_MS = 700, MIN_MS = 250, PIN_MS = 200, THREAD_MS = 300;
-const END_MS = DROP_MS + (M1 - M0) * MIN_MS + PIN_MS + THREAD_MS; // the playhead stops here: every edge pinned
+const SWAY_MS = 700, MIN_MS = 480, PIN_MS = 200, THREAD_MS = 300;
+const timeAt = (m) => m * MIN_MS; // one steady clock from minute 0, so the growth on screen keeps its true relative pace
+const minuteAt = (t) => Math.min(M1, t / MIN_MS);
+const END_MS = timeAt(M1) + THREAD_MS; // the playhead stops here: every edge pinned
 const ARRIVE_MS = END_MS + 900; // the toggle hops here, as an invitation
-const AUTO_MS = END_MS + 6500; // nobody has pulled by now, so the cord pulls itself once
+const AUTO_MS = END_MS + 5000; // nobody has pulled by now, so the cord pulls itself once
 const HOLD_MS = 6000; // how long it holds itself down, long enough to read the number
-// The playhead in ms and the stopwatch minute are two readings of the same clock.
-const minuteAt = (t) => (t < DROP_MS ? (M0 * t) / DROP_MS : Math.min(M1, M0 + (t - DROP_MS) / MIN_MS));
-const timeAt = (m) => (m < M0 ? (DROP_MS * m) / M0 : DROP_MS + (m - M0) * MIN_MS);
-const LOW = Math.max(...FRONTS.flatMap((fr) => fr.points.map((q) => -q.ecc_deg * Math.sin((q.az_deg * Math.PI) / 180)))); // lowest pin, degrees under the cross
 const HEM = 184; // height of the strip under the hem: the cord, its button and the safety line
-const HEM_PHONE = 206;
+const HEM_PHONE = 206, HEM_LOW = 88; // LOW: a phone held sideways, where the button has to fit beside the cord
 const SPEED_H = 116; // on a phone the speed sits in this much cloth above the hem
-const PULL = 64; // px of cord travel from eye to cortex
 const RUN_S = 10;
 const MAX_ECC = 20;
 const MAJOR = [1, 5, 10, 15, 20];
@@ -49,36 +46,93 @@ const CHALK = FRONTS.map((fr, i) => {
   return flat([polar(E2 * (Math.sqrt((here.ecc_deg / E2 + 1) * (before / E2 + 1)) - 1), here.az_deg)]); // halfway in mm, not in degrees
 });
 
+// The zigzag. This is a drawing, not data: only its outer edge, between the pins, comes from Lashley.
+// The look follows Hubert Airy's description of his own (Phil Trans 1870, pages 256 and 257): a horseshoe open on the
+// side of the centre of sight, small fine teeth on the near arm, larger and larger on the far arm, and a bright line
+// with dark behind it. Teeth are cut evenly in log-polar steps, so each one is a fixed share of its distance out.
+// [polar angle, how far in from the last pin on that side as a share of ln(distance / E2 + 1)], read loosely from the 2009 figure.
+const ARM_NEAR = [[-22, 0], [-9, -0.053], [5, -0.107], [24, -0.217], [42, -0.32], [62, -0.457]];
+const ARM_FAR = [[-76, -0.045], [-70, -0.01], [-64.5, 0.002], [-58, 0]];
+const between = (table, x) => {
+  let i = 1;
+  while (i < table.length - 1 && x > table[i][0]) i++;
+  const [x0, y0] = table[i - 1], [x1, y1] = table[i];
+  return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+};
+// ln(distance / E2 + 1) of the outer edge of drawing i at a polar angle. This is distance on the cortex over A.
+const edgeLog = (i, az) => {
+  const pins = FRONTS[i].points.map((q) => [q.az_deg, Math.log(q.ecc_deg / E2 + 1)]).sort((a, b) => a[0] - b[0]);
+  if (az > pins.at(-1)[0]) return pins.at(-1)[1] * (1 + between(ARM_NEAR, az));
+  return az < pins[0][0] ? pins[0][1] * (1 + between(ARM_FAR, az)) : between(pins, az);
+};
+const TEETH = (() => {
+  const last = FRONTS.length - 1, walk = [[-76, 0]];
+  for (let az = -75.5; az <= 62; az += 0.5) {
+    const slope = Math.log((Math.exp(edgeLog(last, az)) - 1) / (Math.exp(edgeLog(last, az - 0.5)) - 1));
+    walk.push([az, walk.at(-1)[1] + Math.hypot(slope, Math.PI / 360)]);
+  }
+  const N = 15, wide = Array.from({ length: N }, (_, i) => 1 + 0.24 * Math.sin(i * 2.4 + 1)), all = wide.reduce((a, b) => a + b);
+  const where = walk.map(([az, d]) => [(d / walk.at(-1)[1]) * all, az]);
+  const out = [];
+  let d = 0;
+  const add = (at, dent) => { const az = between(where, at); out.push({ az, dent, u: FRONTS.map((_, i) => edgeLog(i, az)) }); };
+  wide.forEach((w, i) => {
+    add(d, 0);
+    add(d + w * (0.5 + 0.13 * Math.sin(i * 1.7)), 0.15 + 0.035 * Math.sin(i * 3.1));
+    d += w;
+  });
+  add(all, 0);
+  return out;
+})();
+const HIGH = 3.2, LOW = 15.3; // the arch at minute 15, in degrees over and under the cross
+// Where the teeth are at a given minute. Between two drawings the edge moves evenly on the cortex. Before the first it is run back at the average pace.
+function zigzag(minute) {
+  const n = FRONTS.length;
+  let i = 1;
+  while (i < n - 1 && minute > FRONTS[i].minute) i++;
+  const early = minute < M0, a = early ? 0 : i - 1, b = early ? n - 1 : i;
+  const k = (minute - FRONTS[a].minute) / (FRONTS[b].minute - FRONTS[a].minute);
+  return TEETH.map((v) => ({ az: v.az, dent: v.dent, ecc: E2 * (Math.exp(v.u[a] + (v.u[b] - v.u[a]) * k) - 1) }));
+}
+// Glimmer. Each tooth swells and dims once every 2.5 s, one after the other, and the whole thing goes still after GLIM_MS.
+// Real auras flicker many times a second. This page never does, because people with migraine or epilepsy may be looking.
+const GLIM_HZ = 0.4, GLIM_DEPTH = 0.26, GLIM_MS = 16000;
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const dim = (c, v) => { const p = hex(PAPER), q = hex(c); return `rgb(${p.map((a, i) => Math.round(a + (q[i] - a) * v)).join(",")})`; }; // v = 1 is the colour, 0 is cloth
+
 // One headline at the top, the drawing under it, and the cord and its button on the hem.
 // Everything starts on the left edge fx. The second headline takes the first one's place.
 function layout(W, H) {
-  const wide = W >= 900, hem = H - (wide ? HEM : HEM_PHONE);
+  const low = W >= 700 && H <= 480, wide = W >= 900 || low, hem = H - (low ? HEM_LOW : wide ? HEM : HEM_PHONE);
+  const pull = low ? 22 : 64; // px of cord travel from eye to cortex
   const at = (px, base, k, zero) => ({ em: px / k, x: 0, y: base.map((b) => (zero - b) / k) });
   if (wide) {
-    const p1 = Math.min(116, W * 0.062, H * 0.11), base = 52 + 0.76 * p1, cap = base + 0.3 * p1, fy = Math.round(cap + 54);
+    const lead = low ? 36 : 52, gap = low ? 26 : 40; // room for the name above the headline, and for the caption under it
+    const p1 = Math.min(116, W * 0.062, H * 0.11), base = lead + 0.76 * p1, cap = base + 0.3 * p1;
     const fx = Math.max(40, Math.round((W - 760) / 2 + 16)); // the same left edge as the text further down
-    // Every edge and its minute label stays above the hem
-    const kF = Math.min((hem - 34 - fy) / LOW, (W - fx - 40) / MAX_ECC);
-    const p2 = Math.min(p1, (W - fx - 40) / 13.9), top = 52 + 0.76 * p2 + 36;
+    // The whole arch fits between the caption and the hem
+    const kF = Math.min((hem - 12 - cap - gap) / (HIGH + LOW), (W - fx - 40) / MAX_ECC), fy = Math.round(cap + gap + HIGH * kF);
+    const p2 = Math.min(p1, (W - fx - 40) / 13.9), top = lead + 0.76 * p2 + (low ? 26 : 36);
     const kC = Math.min((hem - 14 - top) / 54.6, (W - fx - 250) / 57.4), cy = Math.round(top + 27.4 * kC);
     const nx = Math.round(fx + 57.4 * kC + 44);
     return {
-      W, H, hem, wide, fx, fy, kF, cx: fx, cy, kC, cap, cord: fx + 12, nx, ny: Math.round(cy - 88), ns: Math.min(132, (W - nx - 24) / 2),
+      W, H, hem, wide, low, pull, fx, fy, kF, cx: fx, cy, kC, cap, kx: Math.round(fx + 21 * kF), ky: Math.round(low ? fy + 3 * kF : Math.min(fy + 7 * kF, hem - 160)), cord: fx + 12, nx, ny: Math.round(cy - (low ? 66 : 88)), ns: Math.min(low ? 84 : 132, (W - nx - 24) / 2),
       s1: { lines: ["The zigzag speeds up."], ...at(p1, [base], kF, fy) },
-      s2: { lines: ["The wave underneath does not."], ...at(p2, [52 + 0.76 * p2], kC, cy) },
+      s2: { lines: ["The wave underneath does not."], ...at(p2, [lead + 0.76 * p2], kC, cy) },
     };
   }
   // Phone: two big lines when the screen is tall enough, one line when it is short
   const fx = Math.max(24, Math.round((W - 760) / 2 + 16)), tall = hem > 520;
   const p1 = tall ? Math.min(74, (W - fx - 16) / 4.9) : Math.min(40, (W - fx - 12) / 10);
   const base = tall ? [44 + 0.76 * p1, 44 + 1.72 * p1] : [40 + 0.76 * p1], cap = base.at(-1) + 0.32 * p1;
-  const fy0 = cap + 44, kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 34 - fy0) / LOW), fy = Math.round(Math.max(fy0, hem - 34 - LOW * kF));
+  const top0 = cap + (W < 580 ? 50 : 28); // under the caption, which takes two lines on a phone
+  const kF = Math.min((W - fx - 14) / MAX_ECC, (hem - 12 - top0) / (HIGH + LOW)), fy = Math.round(hem - 12 - LOW * kF);
   const p2 = Math.min(38, (W - fx - 16) / 9.6), top = 40 + 1.95 * p2 + 10;
   const kC = Math.min((W - fx - 12) / 57.4, Math.max(5.2, (hem - SPEED_H - top) / 54.6));
   // On a short screen the speed covers the empty lowest part of the map, never the pins
   const cy = Math.round(Math.min(top + 27.4 * kC, hem - SPEED_H - 8 - 17.2 * kC));
   return {
-    W, H, hem, wide, fx, fy, kF, cx: fx, cy, kC, cap, cord: fx + 20, nx: fx - 4, ny: Math.round(Math.min(cy + 27.4 * kC + 6, hem - SPEED_H)), ns: 76,
+    W, H, hem, wide, pull, fx, fy, kF, cx: fx, cy, kC, cap, kx: Math.round(fx + 13.2 * kF), ky: Math.round(fy + Math.max(20, 2 * kF)), cord: fx + 20, nx: fx - 4, ny: Math.round(Math.min(cy + 27.4 * kC + 6, hem - SPEED_H)), ns: 76,
     s1: { lines: tall ? ["The zigzag", "speeds up."] : ["The zigzag speeds up."], ...at(p1, base, kF, fy) },
     s2: { lines: ["The wave underneath", "does not."], ...at(p2, [40 + 0.76 * p2, 40 + 1.86 * p2], kC, cy) },
   };
@@ -135,9 +189,35 @@ function sew(ctx, list, L, f, dpr, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
+function drawZigzag(ctx, L, f, v, seen, glim) {
+  const last = v.length - 1;
+  const at = (q, out) => { const p = polar(q.ecc * out * (1 - q.dent), q.az); return [bx(p, 0, L, f), by(p, 0, L, f)]; };
+  const stroke = (i, out, width, bright) => {
+    const [x0, y0] = at(v[i], out), [x1, y1] = at(v[i + 1], out);
+    ctx.strokeStyle = bright === null ? PAPER : dim(INK, bright);
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.stroke();
+  };
+  ctx.globalAlpha = seen;
+  const size = (i) => clamp(v[i].ecc * L.kF * 0.021, 1.4, L.wide ? 5 : 4.2); // small teeth get a thin line
+  // The two inner lines are dim: they change the screen by less than a tenth of full brightness as they pass
+  for (let i = 0; i < last; i++) { stroke(i, 0.83, size(i) * 0.7, 0.17); stroke(i, 0.91, size(i) * 0.85, 0.27); }
+  for (let i = 0; i < last; i++) stroke(i, 1, size(i) + 5, null); // dark behind the bright line
+  for (let i = 0; i < last; i++) {
+    const end = clamp((Math.min(i, last - 1 - i) + 1.5) / 4); // the open ends trail off
+    const wave = glim.depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * GLIM_HZ * glim.t - i * 0.55));
+    stroke(i, 1, size(i), end * (1 - wave));
+  }
+  ctx.globalAlpha = 1;
+}
+
 function draw(S) {
   const { ctx, L, dpr } = S;
   const f = S.f.x, t = S.t;
+  // Bright lines go faint while the cloth moves fast and light up again as it slows, so none of them flickers past.
+  const calm = 1 - 0.74 * clamp((Math.abs(S.f.v) - 0.1) / 0.25);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, L.W, L.H);
@@ -172,6 +252,14 @@ function draw(S) {
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
 
+  // The drawn zigzag. It goes as the cord comes down, so it never reaches the cortex map.
+  let live = -1;
+  FRONTS.forEach((fr, i) => { if (t >= timeAt(fr.minute)) live = i; });
+  const seen = S.wand.mode === "off" ? 1 - clamp(f / 0.2) : 0;
+  const zig = seen > 0 ? zigzag(S.still ? FRONTS[Math.max(0, live)].minute : minuteAt(t)) : null;
+  // How far out its band crosses the ring labels, which step aside for it
+  const cross = zig ? zig.reduce((a, v) => (Math.abs(v.az + 7) < Math.abs(a.az + 7) ? v : a)).ecc * L.kF : 0;
+
   ctx.font = `500 13px ${DISPLAY}`;
   ctx.fillStyle = INK;
   ctx.textBaseline = "alphabetic";
@@ -179,6 +267,8 @@ function draw(S) {
     const x = bx(r.p, 0, L, f), y = by(r.p, 0, L, f);
     ctx.textAlign = r.e === 1 ? "left" : "right";
     ctx.globalAlpha = r.e === 15 ? 1 - clamp(f * 1.6) * 0.999 : r.e === 1 ? 0.85 * clamp(f * 2 - 0.6) : 0.85;
+    if (zig) ctx.globalAlpha *= 1 - seen * (1 - clamp(Math.max(r.e * L.kF - 36 - cross, cross * 0.8 - r.e * L.kF) / 12));
+    ctx.globalAlpha *= calm;
     ctx.fillText(`${r.e}°`, r.e === 1 ? x + 3 : x - 4, y + 15);
   }
   ctx.globalAlpha = 1;
@@ -191,26 +281,25 @@ function draw(S) {
   ctx.moveTo(X0 - 7, Y0); ctx.lineTo(X0 + 7, Y0); ctx.moveTo(X0, Y0 - 7); ctx.lineTo(X0, Y0 + 7);
   ctx.stroke();
 
-  // Both sentences, each straight in its own sheet. Only one shows at a time: the first is flat and
-  // readable at the eye end and fades as it crumples; the second comes in once the cord is pulled.
-  if (S.g1) { sew(ctx, S.g1, L, f, dpr, 1 - clamp(f / 0.45)); sew(ctx, S.g2, L, f, dpr, clamp((f - 0.5) / 0.4)); }
+  // Both sentences, each straight in its own sheet. Only one shows at a time. They fade where they stand and do not
+  // stretch with the cloth: big white letters sweeping over a dark page would flash.
+  if (S.g1) { sew(ctx, S.g1, L, 0, dpr, 1 - clamp(f / 0.2)); sew(ctx, S.g2, L, 1, dpr, clamp((f - 0.78) / 0.2)); }
+
+  // Everything measured is drawn on top of the zigzag, so the drawing never hides it and no line blinks as it passes
+  if (zig) drawZigzag(ctx, L, f, zig, seen, S.glim);
 
   // Lashley's whole path as a faint chalk line, there from the first frame, so the cloth is never empty
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = dim(INK, 0.62 * calm);
   ctx.lineWidth = 2;
-  ctx.globalAlpha = 0.62;
-  for (const p of PINS) { line(ctx, p, L, f); ctx.stroke(); }
-  ctx.globalAlpha = 1;
+  PINS.forEach((p, i) => { if (t < timeAt(FRONTS[i].minute) + THREAD_MS) { line(ctx, p, L, f); ctx.stroke(); } });
 
   // Lashley's outlines: 19 pins each, thread wound pin to pin, the minute chalked inside
-  let live = -1;
-  FRONTS.forEach((fr, i) => { if (t >= DROP_MS + (fr.minute - M0) * MIN_MS) live = i; });
   FRONTS.forEach((fr, i) => {
-    const at = t - DROP_MS - (fr.minute - M0) * MIN_MS;
+    const at = t - timeAt(fr.minute);
     if (at < 0) return;
     const p = PINS[i], n = p.length / 4;
-    const landed = S.settled ? 1 : clamp(at / PIN_MS), wound = S.settled ? 1 : clamp((at - PIN_MS) / THREAD_MS);
-    const col = i === live ? ACCENT : INK;
+    const landed = S.settled ? 1 : clamp(at / PIN_MS), wound = S.settled ? 1 : clamp(at / THREAD_MS);
+    const col = dim(i === live ? ACCENT : INK, calm);
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     if (wound > 0) { ctx.lineWidth = i === live ? 3.4 : 2.4; line(ctx, p, L, f, wound); ctx.stroke(); }
@@ -220,7 +309,7 @@ function draw(S) {
       const k = clamp(landed * n - j);
       if (k <= 0) break;
       ctx.beginPath();
-      ctx.arc(bx(p, j * 4, L, f), by(p, j * 4, L, f), rad * (2 - k), 0, 6.2832);
+      ctx.arc(bx(p, j * 4, L, f), by(p, j * 4, L, f), rad * k, 0, 6.2832);
       ctx.fill();
     }
   });
@@ -231,22 +320,23 @@ function draw(S) {
   const tags = FRONTS.map((fr, i) => {
     const p = PINS[i];
     const x0 = bx(p, 0, L, f), y0 = by(p, 0, L, f), dx = x0 - bx(p, 4, L, f), dy = y0 - by(p, 4, L, f), d = Math.hypot(dx, dy) || 1;
+    // The last label sits outside its edge, clear of the zigzag that rests there
+    const out = i === FRONTS.length - 1, ox = out ? L.wide && !L.low ? 42 : 34 : (dx / d) * 17, oy = out ? 4 : (dy / d) * 17 + 5;
     return {
-      x: (x0 + (dx / d) * 17) * (1 - inside) + bx(CHALK[i], 0, L, f) * inside,
-      y: (y0 + (dy / d) * 17 + 5) * (1 - inside) + (by(CHALK[i], 0, L, f) + 6) * inside,
+      x: (x0 + ox) * (1 - inside) + bx(CHALK[i], 0, L, f) * inside,
+      y: (y0 + oy) * (1 - inside) + (by(CHALK[i], 0, L, f) + 6) * inside,
     };
   });
   let room = 1e9;
   for (let i = 1; i < tags.length; i++) room = Math.min(room, Math.hypot(tags[i].x - tags[i - 1].x, tags[i].y - tags[i - 1].y));
   ctx.textAlign = "center";
-  ctx.font = `500 ${L.wide ? 17 : 14}px ${DISPLAY}`;
+  ctx.font = `500 ${L.low ? 12 : L.wide ? 17 : 14}px ${DISPLAY}`;
   ctx.strokeStyle = PAPER;
   ctx.lineWidth = 5;
   FRONTS.forEach((fr, i) => {
     // The unit goes on the label with the most room: the last one at the eye end, the first one on the cortex
-    const text = room >= (L.wide ? 70 : 40) || i === (inside > 0.5 ? 0 : FRONTS.length - 1) ? `${fr.minute} min` : String(fr.minute);
-    ctx.fillStyle = i === live ? ACCENT : INK;
-    ctx.globalAlpha = t >= DROP_MS + (fr.minute - M0) * MIN_MS ? 1 : 0.7;
+    const text = room >= (L.wide && !L.low ? 70 : 40) || i === (inside > 0.5 ? 0 : FRONTS.length - 1) ? `${fr.minute} min` : String(fr.minute);
+    ctx.fillStyle = dim(i === live ? ACCENT : INK, (t >= timeAt(fr.minute) ? 1 : 0.7) * calm);
     ctx.strokeText(text, tags[i].x, tags[i].y);
     ctx.fillText(text, tags[i].x, tags[i].y);
   });
@@ -356,7 +446,7 @@ function Pace({ k }) {
 
 export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
   const stage = useRef(null), canvas = useRef(null), cord = useRef(null), string = useRef(null), toggle = useRef(null);
-  const hand = useRef(null), watchText = useRef(null), minuteText = useRef(null), speed = useRef(null), caption = useRef(null), scrub = useRef(null);
+  const hand = useRef(null), watchText = useRef(null), minuteText = useRef(null), speed = useRef(null), caption = useRef(null), legend = useRef(null), scrub = useRef(null);
   const S = useRef(null);
   const audio = useRef(null);
   const [sound, setSound] = useState(false);
@@ -393,7 +483,8 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       auto: reducedRef.current ? 2 : 0, autoAt: 0,
       // The playhead. It runs once on arrival, then only when Play is pressed or the slider is moved.
       t: reducedRef.current ? END_MS : 0, playing: !reducedRef.current, settled: reducedRef.current, playShown: null,
-      f: { x: fold, v: 0, target: fold, moving: false },
+      still: reducedRef.current, glim: { t: 0, depth: 0, left: reducedRef.current ? 0 : GLIM_MS }, // left: ms of glimmer still to run
+      f: { x: fold, v: 0, target: fold, moving: false, soft: true },
       wand: { mode: "off", pins: [], pos: null, t0: 0, next: 1, from: null },
     });
 
@@ -411,6 +502,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       }
       // The same analyse() that measures Lashley's edges, on ten one-point edges along the thumb's own direction.
       const got = analyse(pins.map((_, i) => ({ minute: i + 1, points: [{ az_deg: az, ecc_deg: ecc[i] }] })));
+      st.f.soft = true;
       st.f.target = 1;
       setGoal(1);
       onFold(1);
@@ -426,10 +518,18 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
         st.t += dt * 1000;
         if (st.t >= END_MS) { st.t = END_MS; st.playing = false; }
       }
+      st.still = reducedRef.current;
+      const gl = st.glim;
+      if (st.still) gl.left = 0;
+      if (st.playing) gl.left = st.still ? 0 : GLIM_MS - END_MS;
+      gl.t += dt;
+      gl.left = Math.max(0, gl.left - dt * 1000);
+      gl.depth = GLIM_DEPTH * clamp(gl.left / 2000);
       if (reducedRef.current) { s.x = s.target; s.v = 0; }
       else {
-        // Stiff spring: about 350 ms to settle, a little overshoot
-        s.v += (330 * (s.target - s.x) - 23 * s.v) * dt;
+        // A drag follows the thumb on a stiff spring. A press, or the cord's own pull, moves the cloth gently, with no overshoot.
+        const [k, c] = s.soft ? [60, 15.5] : [330, 23];
+        s.v += (k * (s.target - s.x) - c * s.v) * dt;
         s.x += s.v * dt;
         if (Math.abs(s.target - s.x) < 0.0006 && Math.abs(s.v) < 0.004) { s.x = s.target; s.v = 0; }
       }
@@ -437,8 +537,8 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       if (st.auto === 0 && !st.playing && since >= AUTO_MS) {
         // Not while someone is reading further down the page
         if (reducedRef.current || st.t < END_MS || window.scrollY > st.L.H / 3) st.auto = 2;
-        else { st.auto = 1; st.autoAt = now; s.target = 1; setGoal(1); onFold(1); }
-      } else if (st.auto === 1 && now >= st.autoAt + HOLD_MS) { st.auto = 2; s.target = 0; setGoal(0); onFold(0); }
+        else { st.auto = 1; st.autoAt = now; s.soft = true; s.target = 1; setGoal(1); onFold(1); }
+      } else if (st.auto === 1 && now >= st.autoAt + HOLD_MS) { st.auto = 2; s.soft = true; s.target = 0; setGoal(0); onFold(0); }
       const still = s.x === s.target;
       if (still && s.moving && (s.x === 0 || s.x === 1)) tick(900);
       s.moving = !still;
@@ -457,14 +557,14 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
 
       // Things that sit on the cloth as plain elements
       const fc = clamp(s.x), t = now - st.start, sagging = clamp(s.x, -0.2, 1.2); // t: wall time since arrival, for the cord's one sway
-      const sway = t > DROP_MS && t < ARRIVE_MS ? 7 * Math.sin((t - DROP_MS) / 150) * Math.exp(-(t - DROP_MS) / 420) : 0;
+      const sway = t > SWAY_MS && t < ARRIVE_MS ? 7 * Math.sin((t - SWAY_MS) / 150) * Math.exp(-(t - SWAY_MS) / 420) : 0;
       cord.current.style.transform = `translateY(${sagging * 9 * st.L.dip}px) rotate(${sway.toFixed(2)}deg)`;
-      string.current.style.transform = `scaleY(${(26 + sagging * PULL) / 26})`;
+      string.current.style.transform = `scaleY(${(26 + sagging * st.L.pull) / 26})`;
       const u = (t - (ARRIVE_MS - 800)) / 800;
       const hop = u > 0 && u < 1 ? 10 * Math.abs(Math.sin(u * 2 * Math.PI)) * (1 - u) : 0;
-      toggle.current.style.transform = `translateY(${sagging * PULL + hop}px)`;
+      toggle.current.style.transform = `translateY(${sagging * st.L.pull + hop}px)`;
       // The caption belongs to the eye end and the speed to the brain end
-      for (const [el, v] of [[caption.current, 1 - clamp(fc / 0.3)], [speed.current, clamp((fc - 0.62) / 0.38)]]) {
+      for (const [el, v] of [[caption.current, 1 - clamp(fc / 0.3)], [legend.current, 1 - clamp(fc / 0.3)], [speed.current, clamp((fc - 0.62) / 0.38)]]) {
         el.style.opacity = v;
         el.style.visibility = v > 0 ? "visible" : "hidden";
       }
@@ -476,12 +576,12 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       if (scrub.current.value !== mark) scrub.current.value = mark;
       if (scrub.current.getAttribute("aria-valuetext") !== `Minute ${Math.floor(at)} of ${M1}`) scrub.current.setAttribute("aria-valuetext", `Minute ${Math.floor(at)} of ${M1}`);
       if (st.playing !== st.playShown) { st.playShown = st.playing; setPlaying(st.playing); }
-      const n = FRONTS.filter((fr) => st.t >= DROP_MS + (fr.minute - M0) * MIN_MS).length;
+      const n = FRONTS.filter((fr) => st.t >= timeAt(fr.minute)).length;
       if (n !== st.shown) { st.shown = n; setShown(n); }
       if (fc >= 0.5 !== st.brain) { st.brain = fc >= 0.5; setBrain(st.brain); }
       if (!st.pulled && fc > 0.96) { st.pulled = true; setPulled(true); }
 
-      if (s.x !== s.target || st.playing || w.mode === "run" || st.auto < 2) st.raf = requestAnimationFrame(frame);
+      if (s.x !== s.target || st.playing || w.mode === "run" || st.auto < 2 || (gl.left > 0 && s.x < 0.2)) st.raf = requestAnimationFrame(frame);
     };
     st.kick = () => { if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(frame); } };
     st.finish = finish;
@@ -496,7 +596,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       st.L.dip = (4 * st.L.cord * (st.L.W - st.L.cord)) / st.L.W ** 2; // how much of the hem's sag there is where the cord hangs
       st.g1 = letters(ctx, st.L.s1, mk);
       st.g2 = letters(ctx, st.L.s2, unmap);
-      for (const k of ["fx", "hem", "cap", "cord", "nx", "ny", "ns"]) stage.current.style.setProperty(`--${k}`, `${Math.round(st.L[k])}px`);
+      for (const k of ["fx", "hem", "cap", "kx", "ky", "cord", "nx", "ny", "ns"]) stage.current.style.setProperty(`--${k}`, `${Math.round(st.L[k])}px`);
       st.kick();
     };
     fit();
@@ -509,7 +609,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
   // The handle under Fig. 1 moves the same cloth
   useEffect(() => {
     const st = S.current;
-    if (st && st.f.target !== fold) { st.auto = 2; st.f.target = fold; setGoal(fold); st.kick(); }
+    if (st && st.f.target !== fold) { st.auto = 2; st.f.soft = Math.abs(fold - st.f.x) > 0.5; st.f.target = fold; setGoal(fold); st.kick(); }
   }, [fold]);
 
   const aim = (v, commit) => {
@@ -517,6 +617,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
     const next = reducedRef.current ? Math.round(v) : clamp(v);
     st.auto = 2;
     st.f.target = next;
+    st.f.soft = !!commit && Math.abs(next - st.f.x) > 0.5;
     st.kick();
     if (commit) { setGoal(next); onFold(next); }
   };
@@ -536,7 +637,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
     const g = grab.current;
     if (!g) return;
     if (Math.abs(e.clientY - g.y) > 5) g.moved = true;
-    if (g.moved) aim(g.f + (e.clientY - g.y) / PULL);
+    if (g.moved) aim(g.f + (e.clientY - g.y) / S.current.L.pull);
   };
   const cordUp = () => {
     const g = grab.current;
@@ -605,6 +706,7 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
     const st = S.current;
     st.auto = 2;
     Object.assign(st.wand, { mode: "ready", pins: [], pos: null });
+    st.f.soft = true;
     st.f.target = 0;
     setGoal(0);
     onFold(0);
@@ -641,12 +743,16 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
       <div className={off ? "stage" : "stage wanding"} id="cloth" ref={stage} onKeyDown={stageKey}>
         <div className="cloth">
           <canvas ref={canvas} role="img" tabIndex={-1} onPointerDown={clothDown} onPointerMove={clothMove} onPointerUp={clothUp} onPointerCancel={clothUp}
-            aria-label={`Black cloth with stitched rings. Lashley's five timed edges are pinned to it, ${brain ? "stretched onto a flat map of the visual cortex, where the speed does not build up" : "as he saw them, moving faster later on"}.`} />
+            aria-label={`Black cloth with stitched rings. Lashley's five timed edges are pinned to it, ${brain ? "stretched onto a flat map of the visual cortex, where the speed does not build up" : "as he saw them, moving faster later on. A zigzag drawn as an illustration rides on the newest edge"}.`} />
           <h1 id="hook-title" className="sr">{brain ? "The wave underneath does not." : "The zigzag speeds up."}</h1>
           <span className="sr" role="status">{shown ? `minute ${live.minute}` : ""}</span>
 
           <p className="name">Aura Speed</p>
-          <p className="caption" ref={caption}>Karl Lashley drew his own migraine aura in 1941.</p>
+          <p className="caption" ref={caption}>In a migraine aura, a shimmering zigzag can grow across your sight for minutes.</p>
+          <div className="legend" ref={legend}>
+            <p><svg viewBox="0 0 34 14" aria-hidden="true"><path d="M 2 12 L 8 3 L 13 11 L 20 3 L 25 11 L 32 2" /></svg><b>Zigzag:</b> an illustration.</p>
+            <p><svg viewBox="0 0 34 14" aria-hidden="true">{[3, 10, 17, 24, 31].map((x) => <circle key={x} cx={x} cy="7" r="2.6" />)}</svg><b>Dots:</b> Karl Lashley's drawings of his own aura, 1941.</p>
+          </div>
           <p className="speed" ref={speed}>
             <span className="n">{r.slope.toFixed(1)}</span> <span className="u">mm per minute</span>{" "}
             <span className="b">On the visual cortex, {r.v1Band[0].toFixed(1)} to {r.v1Band[1].toFixed(1)} by brain size.</span>

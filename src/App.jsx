@@ -247,6 +247,12 @@ export default function App() {
               (<a href="https://pubmed.ncbi.nlm.nih.gov/10712657/" target="_blank" rel="noopener noreferrer">Dahlem 2000</a>). I measured only the outer edge, not the zigzags.
             </p>
             <p>
+              <b>The zigzag at the top of this page is a drawing.</b> Its outer edge follows Lashley's five edges where the dots are. The teeth, and the arch past the dots,
+              are mine. They follow what Hubert Airy wrote about his own aura in 1870: a horseshoe, open on one side, with small fine teeth on the arm near the centre of sight and
+              larger and larger ones on the other (<a href="https://doi.org/10.1098/rstl.1870.0013" target="_blank" rel="noopener noreferrer">Airy 1870</a>). A real one
+              flickers several times a second. This one glimmers slowly on purpose, and holds still if your device asks for less motion.
+            </p>
+            <p>
               Not every aura moves outward. In one person's drawings of more than 1000 attacks, some began at the side and moved in (Hansen 2013).
               This page can only measure an edge that moves out.
             </p>
@@ -287,7 +293,8 @@ export default function App() {
               <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5. Also the second map: A = 29.2, E2 = 3.67.</li>
               <li><a href="https://doi.org/10.1093/brain/awt309" target="_blank" rel="noopener noreferrer">Hansen JM et al. (2013). Brain 136(12): 3589-3595</a>. Cortical speed of 2 to 3 mm per minute, one person, more than 1000 attacks.</li>
               <li><a href="https://doi.org/10.1371/journal.pone.0254195" target="_blank" rel="noopener noreferrer">Ling X, Silson EH, McIntosh RD (2021). PLoS ONE 16(11): e0254195</a>. The blind spot is about 16 degrees out.</li>
-              <li>What an aura is: <a href="https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/" target="_blank" rel="noopener noreferrer">The Migraine Trust</a>.</li>
+              <li><a href="https://doi.org/10.1098/rstl.1870.0013" target="_blank" rel="noopener noreferrer">Airy H (1870). Phil Trans R Soc 160: 247-264</a>. How a zigzag looks, for the drawing at the top. <a href="https://archive.org/details/philtrans08855334" target="_blank" rel="noopener noreferrer">Free scan</a>.</li>
+              <li>What an aura is: <a href="https://ichd-3.org/1-migraine/1-2-migraine-with-aura/" target="_blank" rel="noopener noreferrer">International Classification of Headache Disorders</a> and <a href="https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/" target="_blank" rel="noopener noreferrer">The Migraine Trust</a>.</li>
               <li>Urgent signs: <a href="https://www.nhs.uk/conditions/migraine/" target="_blank" rel="noopener noreferrer">NHS, migraine</a>, <a href="https://www.nhs.uk/conditions/stroke/symptoms/" target="_blank" rel="noopener noreferrer">NHS, stroke</a>, <a href="https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment" target="_blank" rel="noopener noreferrer">National Eye Institute, retinal detachment</a> and <a href="https://migrainetrust.org/understand-migraine/migraine-and-stroke/" target="_blank" rel="noopener noreferrer">The Migraine Trust, migraine and stroke</a>.</li>
             </ul>
           </details>
