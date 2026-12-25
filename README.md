@@ -47,6 +47,10 @@ The map squeezes late steps by itself, so I ran a control: a made-up edge that c
 
 **The speed depends on the map.** Dougherty et al. [5] fitted another one to brain scans of people looking at 2 to 12 degrees: A = 29.2, E2 = 3.67. They call that E2 "not robust". It gives 3.13 mm per minute. His late over early ratio there is 0.93 and the control's is 0.60. So two published maps give 2.5 and 3.1, and on neither does the speed build up.
 
+For scale: the fastest racing snail on record covered [33 cm in 2 minutes](https://guinnessworldrecords.com/world-records/70393-fastest-snail-racing), 165 mm per minute. That is over 50 times faster than the wave on either map.
+
+![Fastest snail on record: 165 mm a minute. The wave: 2.5 to 3.1](docs/media/slower-than-a-snail.png)
+
 What moves the 2.49:
 
 | If | mm per minute |
