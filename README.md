@@ -1,8 +1,8 @@
 # Aura Speed
 
-A migraine aura is often a zigzag that seems to speed up as it grows. This page shows the slower thing underneath it, and lets you measure your own.
+In a migraine aura, a zigzag can grow across your sight for minutes and seem to speed up. This page shows the slower thing underneath it, and lets you measure your own.
 
-![The page with the cord pulled: Lashley's five timed edges on the flat map of the visual cortex, the headline "The wave underneath does not." and a big 2.5 mm per minute](docs/page.png)
+![The first screen: a white zigzag arch, drawn as an illustration, rides on the last of Karl Lashley's five dotted edges, under the headline "The zigzag speeds up."](docs/page.png)
 
 Live at https://anudeepb.tech/hackathon/neuroquest
 
@@ -10,11 +10,25 @@ It is one person and five drawings. It does not diagnose anything, and it stores
 
 ## What it does
 
+**The zigzag.** The first screen shows what an aura can look like, for someone who has never had one. It is an illustration. Only its outer edge comes from data, and only where the dots are. The teeth, and the arch past the dots, are drawn after Hubert Airy's account of his own aura in 1870 [10]: a horseshoe, open on one side, with small fine teeth on the arm near the centre of sight and larger ones on the other. It goes away when the cord is pulled, so only measured edges reach the cortex map.
+
 **The replay.** Karl Lashley was a psychologist who studied the brain. In 1941 he published timed drawings of his own aura. The page replays five of them, as redrawn in Dahlem and Hadjikhani 2009 [2]. Pull the cord and the visual field stretches onto a flat map of the primary visual cortex (V1), with `w = 17.3 * log(z / 0.75 + 1)`.
 
 **The tracing sheet.** Size the screen with a bank card, set how far away your eyes are, then look at a cross and draw the edge each time it moves. Every line is timed, turned into degrees, and put through the same map. You get a speed with its range on one page you can print for a doctor, or a reason why there is no speed to give. With no aura to draw, practice mode has you trace Lashley's five edges, with his minutes, in under a minute.
 
 **Ten second thumb game.** Drag a target out from the cross and the same code measures your thumb next to Lashley's aura. It is labelled "Your thumb, not an aura".
+
+## Who it could help
+
+Someone who gets auras and has to explain them, to a doctor or to family. The headache classification that doctors use says patients "often find it hard to describe their aura symptoms", and should be told to time and record them [11]. The tracing sheet does the timing and prints one page. It cannot tell anyone whether they have migraine, and nobody has used it for this yet.
+
+## Safe to look at
+
+People with migraine or light-sensitive epilepsy may open this, so nothing flashes.
+
+- The drawn zigzag glimmers at 0.4 cycles a second (`GLIM_HZ` in `src/Cloth.jsx`), never to black, and stops by itself. Airy counted about five a second in the real thing.
+- Bright lines go faint while the cloth moves fast. Headlines fade where they stand.
+- With reduced motion switched on, the zigzag holds still and the cloth changes in one step.
 
 ## What I found
 
@@ -66,7 +80,7 @@ The points now land within 0.8 mm of the authors' lines. Reading the speed strai
 ## Where to look in the code
 
 - [src/lib/aura.js](src/lib/aura.js): the map, the line fit, the checks and the control
-- [src/Cloth.jsx](src/Cloth.jsx): the cloth that stretches from what he saw to the cortex
+- [src/Cloth.jsx](src/Cloth.jsx): the cloth that stretches from what he saw to the cortex, and the drawn zigzag
 - [src/data/lashley1941.json](src/data/lashley1941.json): the measured outlines
 - [spike/digitise.py](spike/digitise.py): how the outlines were measured from the published figure
 - [src/lib/trace.js](src/lib/trace.js) and [src/Trace.jsx](src/Trace.jsx): the tracing sheet and its result
@@ -101,6 +115,8 @@ python3 -m venv .venv && .venv/bin/pip install numpy pillow scipy
 7. Ling X, Silson EH, McIntosh RD (2021). Did you see it? A Python tool for psychophysical assessment of the human blind spot. PLoS ONE 16(11): e0254195. https://doi.org/10.1371/journal.pone.0254195
 8. The Migraine Trust. Migraine with aura. https://migrainetrust.org/understand-migraine/types-of-migraine/migraine-with-aura/
 9. Urgent signs: [NHS, migraine](https://www.nhs.uk/conditions/migraine/), [NHS, stroke](https://www.nhs.uk/conditions/stroke/symptoms/), [National Eye Institute, retinal detachment](https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/retinal-detachment), [The Migraine Trust, migraine and stroke](https://migrainetrust.org/understand-migraine/migraine-and-stroke/)
+10. Airy H (1870). On a distinct form of transient hemiopsia. Phil Trans R Soc 160: 247-264. https://doi.org/10.1098/rstl.1870.0013 ([free scan](https://archive.org/details/philtrans08855334). The look of the drawn zigzag, pages 256 and 257)
+11. International Classification of Headache Disorders, 3rd edition. 1.2 Migraine with aura. https://ichd-3.org/1-migraine/1-2-migraine-with-aura/
 
 Fonts: Jost and Atkinson Hyperlegible Next, from Fontsource (SIL Open Font License).
 
