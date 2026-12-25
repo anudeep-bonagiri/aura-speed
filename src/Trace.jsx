@@ -49,10 +49,15 @@ function Felt({ practice, side, pxPerMm, distMm, onDone, onClose }) {
   const leave = useRef(close);
   leave.current = close;
   useEffect(() => {
+    // The way back must not restore the old scroll place: it would jump away from the answer that has just appeared.
+    const before = history.scrollRestoration;
+    history.scrollRestoration = "manual";
     history.pushState({ sheet: true }, "");
     const back = () => { history.pushState({ sheet: true }, ""); leave.current(); };
     window.addEventListener("popstate", back);
-    return () => { window.removeEventListener("popstate", back); if (history.state?.sheet) history.back(); };
+    return () => { window.removeEventListener("popstate", back); if (history.state?.sheet) history.back();
+      setTimeout(() => { history.scrollRestoration = before; }, 400);
+    };
   }, []);
   useEffect(() => {
     if (!keep) return;
