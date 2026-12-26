@@ -72,3 +72,12 @@ The speed is a separate question. It counts as matching if its range overlaps 2 
 - Neither does: "so far it holds for one person", and the page says that.
 
 Lashley's drawings helped set these marks, so he is not part of the test. Three people cannot show what happens in everyone.
+
+## Notes from measuring, written before any speed was worked out
+
+- The points are in `src/data/others.json`, made by `spike/digitise_others.py`, and drawn on the figures in `docs/media/others-overlay.png`.
+- I looked at that picture and fixed three things in the script: my chains now run to the blunt end of each line, a printed number that cuts a line
+  no longer pulls a point off it, and the fixation point is the printed cross itself, not the centre I fitted to the dotted circle.
+- In PVV's left-side panel the cross is hidden behind a white patch. I used the straight edge of the half disc and the height of the circle's centre.
+- By the rule above, the drawings used are minutes 4 to 13 (left side, 12 angles), minutes 3 to 8 (right side, 6 angles) and all five for P5 (9 angles).
+  On the right side minutes 1 and 2 share no angle with minute 8.

@@ -1,0 +1,917 @@
+{
+ "pvv-left": [
+  {
+   "minute": 4,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 0.785
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 0.897
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 0.891
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 0.958
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 1.036
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 1.107
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 1.129
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 1.185
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 1.21
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 1.209
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 1.189
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 1.201
+    }
+   ]
+  },
+  {
+   "minute": 5,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 1.309
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 1.35
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 1.377
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 1.425
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 1.461
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 1.514
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 1.519
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 1.553
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 1.59
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 1.596
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 1.588
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 1.582
+    }
+   ]
+  },
+  {
+   "minute": 6,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 2.088
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 2.143
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 2.172
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 2.193
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 2.176
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 2.163
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 2.12
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 2.082
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 2.027
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 1.963
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 1.894
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 1.831
+    }
+   ]
+  },
+  {
+   "minute": 7,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 3.287
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 3.256
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 3.166
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 3.098
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 3.007
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 2.843
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 2.693
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 2.559
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 2.441
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 2.317
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 2.198
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 2.114
+    }
+   ]
+  },
+  {
+   "minute": 8,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 4.227
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 4.182
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 4.016
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 3.849
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 3.7
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 3.566
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 3.402
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 3.234
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 3.086
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 2.954
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 2.836
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 2.731
+    }
+   ]
+  },
+  {
+   "minute": 9,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 6.279
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 6.312
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 6.103
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 5.859
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 5.611
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 5.273
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 4.98
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 4.723
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 4.36
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 4.046
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 3.779
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 3.549
+    }
+   ]
+  },
+  {
+   "minute": 10,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 7.729
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 7.672
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 7.593
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 7.521
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 7.33
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 6.645
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 5.95
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 5.435
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 5.071
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 4.757
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 4.486
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 4.248
+    }
+   ]
+  },
+  {
+   "minute": 11,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 10.22
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 10.285
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 9.661
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 8.797
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 8.216
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 7.596
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 6.947
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 6.333
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 5.826
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 5.425
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 5.119
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 4.851
+    }
+   ]
+  },
+  {
+   "minute": 12,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 8.784
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 8.651
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 8.551
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 8.474
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 8.33
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 8.05
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 7.472
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 6.864
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 6.357
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 5.94
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 5.581
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 5.269
+    }
+   ]
+  },
+  {
+   "minute": 13,
+   "points": [
+    {
+     "az_deg": -20,
+     "ecc_deg": 9.445
+    },
+    {
+     "az_deg": -18,
+     "ecc_deg": 9.26
+    },
+    {
+     "az_deg": -16,
+     "ecc_deg": 9.172
+    },
+    {
+     "az_deg": -14,
+     "ecc_deg": 8.987
+    },
+    {
+     "az_deg": -12,
+     "ecc_deg": 8.872
+    },
+    {
+     "az_deg": -10,
+     "ecc_deg": 8.645
+    },
+    {
+     "az_deg": -8,
+     "ecc_deg": 8.292
+    },
+    {
+     "az_deg": -6,
+     "ecc_deg": 8.013
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 7.748
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 7.457
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 7.141
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 6.858
+    }
+   ]
+  }
+ ],
+ "pvv-right": [
+  {
+   "minute": 3,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 0.978
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 1.068
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 1.068
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 1.121
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 1.181
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 1.25
+    }
+   ]
+  },
+  {
+   "minute": 4,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 2.08
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 2.171
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 2.273
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 2.365
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 2.459
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 2.554
+    }
+   ]
+  },
+  {
+   "minute": 5,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 2.834
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 2.958
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 3.097
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 3.199
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 3.307
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 3.392
+    }
+   ]
+  },
+  {
+   "minute": 6,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 3.701
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 3.898
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 4.11
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 4.325
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 4.519
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 4.658
+    }
+   ]
+  },
+  {
+   "minute": 7,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 4.936
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 5.252
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 5.395
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 5.497
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 5.54
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 5.597
+    }
+   ]
+  },
+  {
+   "minute": 8,
+   "points": [
+    {
+     "az_deg": -80,
+     "ecc_deg": 6.621
+    },
+    {
+     "az_deg": -78,
+     "ecc_deg": 6.736
+    },
+    {
+     "az_deg": -76,
+     "ecc_deg": 6.792
+    },
+    {
+     "az_deg": -74,
+     "ecc_deg": 6.789
+    },
+    {
+     "az_deg": -72,
+     "ecc_deg": 6.718
+    },
+    {
+     "az_deg": -70,
+     "ecc_deg": 6.588
+    }
+   ]
+  }
+ ],
+ "p5": [
+  {
+   "minute": 0,
+   "points": [
+    {
+     "az_deg": -6,
+     "ecc_deg": 2.823
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 2.898
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 2.981
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 3.058
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 3.129
+    },
+    {
+     "az_deg": 4,
+     "ecc_deg": 3.208
+    },
+    {
+     "az_deg": 6,
+     "ecc_deg": 3.276
+    },
+    {
+     "az_deg": 8,
+     "ecc_deg": 3.347
+    },
+    {
+     "az_deg": 10,
+     "ecc_deg": 3.415
+    }
+   ]
+  },
+  {
+   "minute": 5,
+   "points": [
+    {
+     "az_deg": -6,
+     "ecc_deg": 10.066
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 9.93
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 9.752
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 9.507
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 9.145
+    },
+    {
+     "az_deg": 4,
+     "ecc_deg": 8.643
+    },
+    {
+     "az_deg": 6,
+     "ecc_deg": 8.121
+    },
+    {
+     "az_deg": 8,
+     "ecc_deg": 7.563
+    },
+    {
+     "az_deg": 10,
+     "ecc_deg": 7.562
+    }
+   ]
+  },
+  {
+   "minute": 10,
+   "points": [
+    {
+     "az_deg": -6,
+     "ecc_deg": 16.859
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 14.986
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 15.035
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 13.667
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 11.751
+    },
+    {
+     "az_deg": 4,
+     "ecc_deg": 11.727
+    },
+    {
+     "az_deg": 6,
+     "ecc_deg": 10.181
+    },
+    {
+     "az_deg": 8,
+     "ecc_deg": 10.267
+    },
+    {
+     "az_deg": 10,
+     "ecc_deg": 10.334
+    }
+   ]
+  },
+  {
+   "minute": 15,
+   "points": [
+    {
+     "az_deg": -6,
+     "ecc_deg": 24.506
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 23.756
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 23.346
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 22.539
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 22.622
+    },
+    {
+     "az_deg": 4,
+     "ecc_deg": 22.586
+    },
+    {
+     "az_deg": 6,
+     "ecc_deg": 21.219
+    },
+    {
+     "az_deg": 8,
+     "ecc_deg": 19.715
+    },
+    {
+     "az_deg": 10,
+     "ecc_deg": 19.969
+    }
+   ]
+  },
+  {
+   "minute": 20,
+   "points": [
+    {
+     "az_deg": -6,
+     "ecc_deg": 27.959
+    },
+    {
+     "az_deg": -4,
+     "ecc_deg": 27.914
+    },
+    {
+     "az_deg": -2,
+     "ecc_deg": 27.527
+    },
+    {
+     "az_deg": 0,
+     "ecc_deg": 27.049
+    },
+    {
+     "az_deg": 2,
+     "ecc_deg": 27.191
+    },
+    {
+     "az_deg": 4,
+     "ecc_deg": 26.661
+    },
+    {
+     "az_deg": 6,
+     "ecc_deg": 26.623
+    },
+    {
+     "az_deg": 8,
+     "ecc_deg": 26.88
+    },
+    {
+     "az_deg": 10,
+     "ecc_deg": 27.226
+    }
+   ]
+  }
+ ]
+}
