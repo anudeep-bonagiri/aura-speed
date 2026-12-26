@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import lashley from "./data/lashley1941.json";
 import { analyse, toCortex } from "./lib/aura.js";
+import { SPEEDS } from "./People.jsx";
 import { CARD_MM, HAND_JITTER, MIN_EDGES, MIN_MINUTES, measure, mmToDeg, toPolar } from "./lib/trace.js";
 
 const f1 = (n) => n.toFixed(1);
@@ -189,7 +190,7 @@ function Result({ got, practice, side, setup, when, again }) {
         <ul>
           <li>{f1(r.v1Band[0])} to {f1(r.v1Band[1])} across the range of brain (V1) sizes. {practice ? "Lashley's" : "Yours"} is not known.</li>
           <li>{f1(jit.low)} to {f1(jit.high)} if each point is off by up to {HAND_JITTER} degree. That allowance is a guess at an unsteady hand.</li>
-          <li>Published speeds: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013). A number far outside that may only be how it was drawn.</li>
+          <li>Published speeds: about 3 (Lashley 1941, restated by Dahlem and Hadjikhani 2009), 2 to 3 (Hansen 2013). The four auras on this page: {f1(Math.min(...SPEEDS))} to {f1(Math.max(...SPEEDS))}. A number far outside that may only be how it was drawn.</li>
         </ul>
         <table>
           <thead><tr><th scope="col">Minute</th><th scope="col">Visual field (degrees)</th><th scope="col">Cortex (mm)</th></tr></thead>

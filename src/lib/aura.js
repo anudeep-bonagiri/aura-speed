@@ -168,3 +168,25 @@ export function straightAcross(fronts) {
   }
   return ground / (fronts.at(-1).minute - fronts[0].minute);
 }
+
+// The lowest and highest slope of wholeDrawingTest without trying every combination. Each drawing adds its own share to the
+// slope, so the worst case is the worst choice drawing by drawing. Needed for ten drawings, where there are 59,049 combinations.
+export function wholeDrawingRange(fronts, shift = 0.5) {
+  const t = fronts.map((f) => f.minute), mt = mean(t), sxx = t.reduce((a, x) => a + (x - mt) ** 2, 0);
+  let low = 0, high = 0;
+  fronts.forEach((f, i) => {
+    const share = [-shift, 0, shift].map((s) => (mean(f.points.map((p) => cortexMm(Math.max(p.ecc_deg + s, 0.01), p.az_deg))) * (t[i] - mt)) / sxx);
+    low += Math.min(...share);
+    high += Math.max(...share);
+  });
+  return { low, high };
+}
+
+// The three marks for "steady on the cortex", written down in docs/OTHER_PEOPLE_PLAN.md before anyone but Lashley was measured.
+// They were set on the first map. The second one is passed in only to show what would change.
+const off = (ratio) => (ratio > 0 ? Math.abs(Math.log(ratio)) : Infinity); // how far a ratio is from 1, as a multiple
+export function steadyMarks(fronts, map = MAP) {
+  const r = analyse(fronts, 0, null, map), control = steadyControl(fronts, map).ratioMm;
+  const marks = [r.r2 >= 0.95, r.ratioMm >= 0.67 && r.ratioMm <= 1.5, off(r.ratioMm) < off(r.ratioDeg) && off(r.ratioMm) < off(control)];
+  return { r, control, marks, steady: marks.every(Boolean) };
+}

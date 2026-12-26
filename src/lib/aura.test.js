@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, straightAcross, MAP_2003 } from "./aura.js";
+import { A, E2, toCortex, cortexMm, fitLine, analyse, jitterTest, steps, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, straightAcross, wholeDrawingRange, steadyMarks, MAP_2003 } from "./aura.js";
 import lashley from "../data/lashley1941.json";
+import others from "../data/others.json";
 
 describe("retinotopic map", () => {
   it("puts fixation at the origin", () => {
@@ -123,5 +124,40 @@ describe("Lashley 1941 outlines", () => {
   });
   it("covers less ground measured straight across the wave", () => {
     expect(straightAcross(lashley.fronts)).toBeCloseTo(2.17, 2);
+  });
+});
+
+describe("two more people, against the marks set before they were measured", () => {
+  // The numbers printed by spike/others.py
+  const say = [
+    ["pvv-left", [4, 13, 10], 3.25, 0.971, 1.01, 0.49, 0.47, 2.56, 4.07, [true, false, false]],
+    ["pvv-right", [3, 8, 6], 5.25, 0.959, 1.22, 0.59, 0.48, 3.81, 6.98, [true, false, false]],
+    ["p5", [0, 20, 5], 1.67, 0.945, 1.5, 0.6, 0.4, 1.55, 1.8, [false, false, false]],
+  ];
+  for (const [key, [first, last, n], slope, r2, deg, mm, control, low, high, marks] of say) {
+    it(`gives the same numbers as the Python script: ${key}`, () => {
+      const fronts = others[key], got = steadyMarks(fronts), range = wholeDrawingRange(fronts);
+      expect([fronts[0].minute, fronts.at(-1).minute, fronts.length]).toEqual([first, last, n]);
+      for (const f of fronts) expect(f.points.map((p) => p.az_deg)).toEqual(fronts[0].points.map((p) => p.az_deg));
+      [[got.r.slope, slope], [got.r.ratioDeg, deg], [got.r.ratioMm, mm], [got.control, control], [range.low, low], [range.high, high]].forEach(([a, b]) => expect(Math.abs(a - b)).toBeLessThan(0.0051));
+      expect(got.r.r2).toBeCloseTo(r2, 3);
+      expect(got.marks).toEqual(marks);
+      expect(got.steady).toBe(false);
+    });
+  }
+  it("puts Lashley inside the marks, which his drawings helped to set", () => {
+    expect(steadyMarks(lashley.fronts).marks).toEqual([true, true, true]);
+  });
+  it("has every wave slower after the middle drawing than before it, his the least", () => {
+    const ratio = Object.values(others).map((f) => analyse(f).ratioMm);
+    for (const x of ratio) expect(x).toBeLessThan(analyse(lashley.fronts).ratioMm);
+  });
+  it("would pass person 3 on the second map, and still not person 2", () => {
+    expect(["pvv-left", "pvv-right", "p5"].map((k) => steadyMarks(others[k], MAP_2003).steady)).toEqual([false, true, true]);
+  });
+  it("finds the worst case the quick way as by trying every combination", () => {
+    const slow = wholeDrawingTest(lashley.fronts, 0.5), quick = wholeDrawingRange(lashley.fronts, 0.5);
+    expect(quick.low).toBeCloseTo(slow.low, 9);
+    expect(quick.high).toBeCloseTo(slow.high, 9);
   });
 });

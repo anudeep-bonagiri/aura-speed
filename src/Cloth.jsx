@@ -827,6 +827,9 @@ export default function Cloth({ r, fold, onFold, reduced, onPractice }) {
             <span className="what">No speed-up.</span>
           </p>
         </div>
+        <p className="also">
+          <b>Is it like this for everyone? No.</b> I measured two more people's timed drawings, and on the brain map their waves slowed down more than his. <a href="#people-title">See all three people</a>
+        </p>
         <div className="scrub">
           <button type="button" className="chip" onClick={playPause}>{playing ? "Pause" : "Play"}</button>
           <input ref={scrub} type="range" min="0" max={M1} step="0.1" defaultValue={M1} onChange={seek} aria-label={`Minute of the aura, 0 to ${M1}`} />

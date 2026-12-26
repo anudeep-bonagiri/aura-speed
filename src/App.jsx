@@ -3,6 +3,7 @@ import lashley from "./data/lashley1941.json";
 import { analyse, jitterTest, steps, fitLine, wholeDrawingTest, leaveOneOut, rescaled, steadyControl, straightAcross, MAP_2003, BLIND_SPOT_2009, BLIND_SPOT_2021 } from "./lib/aura.js";
 import Cloth, { Tape } from "./Cloth.jsx";
 import Trace from "./Trace.jsx";
+import People from "./People.jsx";
 
 const f1 = (n) => n.toFixed(1);
 const f2 = (n) => n.toFixed(2);
@@ -269,12 +270,14 @@ export default function App() {
           </details>
         </section>
 
+        <People />
+
         <Trace ask={ask} />
 
         <section className="below" aria-labelledby="limits-title">
           <h2 id="limits-title">Limits</h2>
           <ul>
-            <li>One person and five drawings from 1941. This does not show that every aura behaves this way.</li>
+            <li>The 2.5 is one person and five drawings from 1941. The two other people I measured did not match it.</li>
             <li>The steps on the cortex run from {f2(Math.min(...sm))} to {f2(Math.max(...sm))} mm per minute. I claim the speed does not build up, not that it is constant.</li>
             <li>The map is an average, flat model of one brain area. Real brains are folded and differ in size.</li>
             <li>Only the stretch where all five edges are clearly separate was measured ({az0}° to {az1}° polar angle).</li>
@@ -287,7 +290,9 @@ export default function App() {
             <summary>Sources</summary>
             <ul>
               <li><a href="https://doi.org/10.1001/archneurpsyc.1941.02280200137007" target="_blank" rel="noopener noreferrer">Lashley KS (1941). Arch Neurol Psychiatry 46(2): 331-339</a>. The original drawings.</li>
-              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the figure, the map formula and its constants.</li>
+              <li><a href="https://doi.org/10.1371/journal.pone.0005007" target="_blank" rel="noopener noreferrer">Dahlem MA, Hadjikhani N (2009). PLoS ONE 4(4): e5007</a>. Open access, CC BY. Source of the outlines, the figure, the map formula and its constants. Its Figure 3 is where person 2's lines come from.</li>
+              <li><a href="https://doi.org/10.3390/vision5040052" target="_blank" rel="noopener noreferrer">Wilkinson F (2021). Vision 5(4): 52</a>. Open access, CC BY. Person 3's drawing.</li>
+              <li><a href="https://doi.org/10.1073/pnas.071582498" target="_blank" rel="noopener noreferrer">Hadjikhani N et al. (2001). PNAS 98(8): 4687-4692</a>. Brain scans during auras: 3.5 ± 1.1 mm per minute.</li>
               <li><a href="https://doi.org/10.1001/archopht.1991.01080060080030" target="_blank" rel="noopener noreferrer">Horton JC, Hoyt WF (1991). Arch Ophthalmol 109(6): 816-824</a>. Credited with the constants. I have not read it in full.</li>
               <li><a href="https://doi.org/10.7554/eLife.67685" target="_blank" rel="noopener noreferrer">Benson NC et al. (2021). eLife 10: e67685</a>. Gives the same two constants from Horton and Hoyt.</li>
               <li><a href="https://doi.org/10.1167/3.10.1" target="_blank" rel="noopener noreferrer">Dougherty RF et al. (2003). J Vis 3(10): 586-598</a>. V1 size varies by about a factor of 2.5. Also the second map: A = 29.2, E2 = 3.67.</li>
