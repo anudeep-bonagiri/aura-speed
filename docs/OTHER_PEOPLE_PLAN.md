@@ -75,7 +75,7 @@ Lashley's drawings helped set these marks, so he is not part of the test. Three 
 
 ## Notes from measuring, written before any speed was worked out
 
-- The points are in `src/data/others.json`, made by `spike/digitise_others.py`, and drawn on the figures in `docs/media/others-overlay.png`.
+- The points are in `src/data/others.json`, made by `spike/digitise_others.py`, and drawn on the figures in `public/others.png`.
 - I looked at that picture and fixed three things in the script: my chains now run to the blunt end of each line, a printed number that cuts a line
   no longer pulls a point off it, and the fixation point is the printed cross itself, not the centre I fitted to the dotted circle.
 - In PVV's left-side panel the cross is hidden behind a white patch. I used the straight edge of the half disc and the height of the circle's centre.

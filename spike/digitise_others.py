@@ -7,7 +7,7 @@ Usage: .venv/bin/python spike/digitise_others.py path/to/journal.pone.0005007.g0
 
 Method: each drawing's line is followed by hand as a chain of points (GUIDES). A ray from the fixation point every 2 degrees of polar
 angle is cut with that chain, and the last crossing is the drawing's edge. On PVV's thick white lines the crossing then moves to
-the middle of the line. This script prints no speed on purpose: look at docs/media/others-overlay.png first, then run spike/others.py.
+the middle of the line. This script prints no speed on purpose: look at public/others.png first, then run spike/others.py.
 """
 import json, math, sys
 import numpy as np
@@ -153,18 +153,20 @@ def main(plos, vision):
     with open("src/data/others.json", "w") as f: json.dump(out, f, indent=1)
     overlay(fig3, fig1, marks)
 
-def overlay(fig3, fig1, marks, path="docs/media/others-overlay.png"):
-    """The measured points on the two published figures, so anyone can see which line each one sits on."""
-    h, tiles = 1100, []
-    for img, box, keys, r in ((fig3, (2400, 0, 3420, 1960), ["pvv-left"], 6), (fig3, (2400, 2080, 3420, 4030), ["pvv-right"], 6), (fig1, (240, 1700, 1400, 3200), ["p5"], 5)):
+def overlay(fig3, fig1, marks, path="public/others.png", width=1500):
+    """The measured points on the published drawings, cropped to where they are: PVV left and right on top, P5 below."""
+    def tile(img, box, key, r):
         im = Image.fromarray(img.astype("uint8")); d = ImageDraw.Draw(im)
-        for k in keys:
-            for m in marks[k]:
-                for x, y in marks[k][m]: d.ellipse((x - r, y - r, x + r, y + r), fill=(20, 20, 20), outline=(255, 255, 255), width=2)
-        c = im.crop(box); tiles.append(c.resize((round(c.width * h / c.height), h), Image.LANCZOS))
-    sheet = Image.new("RGB", (sum(t.width for t in tiles) + 20 * (len(tiles) - 1), h), (255, 255, 255)); x = 0
-    for t in tiles: sheet.paste(t, (x, 0)); x += t.width + 20
-    sheet.save(path, optimize=True)
+        for x, y in sum(marks[key].values(), []): d.ellipse((x - r, y - r, x + r, y + r), fill=(20, 20, 20), outline=(255, 255, 255))
+        return im.crop(box)
+    fit = lambda im, w: im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+    a, b = tile(fig3, (2740, 860, 3440, 1500), "pvv-left", 5), tile(fig3, (2400, 2990, 2980, 3520), "pvv-right", 5)
+    wide = round((width - 20) * 0.5)
+    a, b, c = fit(a, wide), fit(b, wide), fit(tile(fig1, (240, 2120, 1400, 2620), "p5", 7), width)
+    top = min(a.height, b.height)
+    sheet = Image.new("RGB", (width, top + 20 + c.height), (20, 20, 20))
+    sheet.paste(a.crop((0, 0, wide, top)), (0, 0)); sheet.paste(b.crop((0, 0, wide, top)), (width - wide, 0)); sheet.paste(c, (0, top + 20))
+    sheet.quantize(256).save(path, optimize=True)
 
 if __name__ == "__main__":
     if len(sys.argv) != 3: sys.exit("give the paths to the two figures: " + __doc__.split("\n\n")[1])

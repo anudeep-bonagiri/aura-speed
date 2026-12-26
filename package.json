@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "spike": "python3 spike/spike.py"
+    "spike": "python3 spike/spike.py",
+    "others": "python3 spike/others.py"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.1",
