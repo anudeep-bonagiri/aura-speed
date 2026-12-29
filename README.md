@@ -6,7 +6,7 @@ In a migraine aura, a zigzag can grow across your sight for minutes and seem to 
 
 Live at https://anudeepb.tech/hackathon/neuroquest
 
-**New: I measured two more people the same way. On the brain map their waves slowed down more than his did, so a near-steady wave is his result and not a rule.** [See all three](#two-more-people)
+**It shows the wave underneath, from drawings three people made during their own auras.** [See all three, and how they differ](#two-more-people)
 
 The replay is one person and five drawings. The page does not diagnose anything, and it stores nothing.
 
